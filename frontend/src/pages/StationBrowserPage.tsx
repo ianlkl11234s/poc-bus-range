@@ -39,19 +39,11 @@ export function StationBrowserPage() {
   const [selectedStation, setSelectedStation] = useState<StationWithServiceArea | null>(null);
   const [analyzeKey, setAnalyzeKey] = useState(0);
   const [coverageStats, setCoverageStats] = useState<StationCoverageStats | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
 
   // Calculate max service area for color scaling
   const maxServiceArea = useMemo(() => {
     return Math.max(...stations.map((s) => s.service_area_sqkm), 1);
   }, [stations]);
-
-  // Filter stations based on search
-  const filteredStations = useMemo(() => {
-    if (!searchQuery.trim()) return stations;
-    const query = searchQuery.toLowerCase();
-    return stations.filter((s) => s.station_name.toLowerCase().includes(query));
-  }, [stations, searchQuery]);
 
   // Load stations on mount
   useEffect(() => {
@@ -227,41 +219,12 @@ export function StationBrowserPage() {
           </div>
         </div>
 
-        {/* Search */}
-        <div className="search-section">
-          <input
-            type="text"
-            placeholder="搜尋站點名稱..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-
-        {/* Station List */}
-        <div className="station-list-section">
-          <h3>站點列表 ({filteredStations.length.toLocaleString()})</h3>
+        {/* Station Count */}
+        <div className="station-count-section">
           {loadingStations ? (
-            <div className="loading-text">載入中...</div>
+            <span>載入站點中...</span>
           ) : (
-            <div className="station-list">
-              {filteredStations.slice(0, 100).map((station) => (
-                <div
-                  key={station.station_uid}
-                  className={`station-list-item ${selectedStation?.station_uid === station.station_uid ? 'selected' : ''}`}
-                  onClick={() => handleStationClick(station)}
-                >
-                  <div className="station-name">{station.station_name}</div>
-                  <div className="station-meta">
-                    {station.route_count} 路線 · {station.service_area_sqkm.toFixed(1)} km²
-                  </div>
-                </div>
-              ))}
-              {filteredStations.length > 100 && (
-                <div className="more-stations">
-                  還有 {filteredStations.length - 100} 個站點...
-                </div>
-              )}
-            </div>
+            <span>共 {stations.length.toLocaleString()} 個站點</span>
           )}
         </div>
 
