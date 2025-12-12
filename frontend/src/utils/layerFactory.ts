@@ -68,7 +68,7 @@ export function createDeckLayer(layerData: LayerData, id: string) {
         getFillColor: getPolygonFillColor(id, config),
         getLineColor: getPolygonLineColor(id, config),
         lineWidthMinPixels: (config.lineWidthMinPixels as number) || 2,
-        pickable: true,
+        pickable: false,  // Disable picking for better performance
         stroked: (config.stroked as boolean) ?? true,
         filled: (config.filled as boolean) ?? true,
         opacity: (config.opacity as number) || 1,

@@ -250,14 +250,16 @@ def analyze_accessibility(
         coverage_area_sqkm = total_coverage_proj.area / 1_000_000
 
         # Simplify for visualization (reduce point count)
-        total_coverage_simplified = total_coverage.simplify(0.0005)
+        # Use larger tolerance for better performance (0.002 ≈ ~200m)
+        total_coverage_simplified = total_coverage.simplify(0.002, preserve_topology=True)
 
         # Convert to coordinate list(s) - handle both Polygon and MultiPolygon
         coverage_data = []
         if isinstance(total_coverage_simplified, MultiPolygon):
-            # Include all polygons, not just the largest
-            for poly in total_coverage_simplified.geoms:
-                if poly.area > 0.00001:  # Filter out very small polygons
+            # Sort by area and take only the largest polygons (max 50)
+            sorted_polys = sorted(total_coverage_simplified.geoms, key=lambda p: p.area, reverse=True)
+            for poly in sorted_polys[:50]:
+                if poly.area > 0.0001:  # Filter out small polygons
                     coverage_data.append({"polygon": list(poly.exterior.coords)})
         else:
             coverage_data.append({"polygon": list(total_coverage_simplified.exterior.coords)})
@@ -396,12 +398,15 @@ def analyze_station_coverage(
 
         coverage_area_sqkm = total_coverage_proj.area / 1_000_000
 
-        total_coverage_simplified = total_coverage.simplify(0.0005)
+        # Simplify for visualization (0.002 ≈ ~200m tolerance for better performance)
+        total_coverage_simplified = total_coverage.simplify(0.002, preserve_topology=True)
 
         coverage_data = []
         if isinstance(total_coverage_simplified, MultiPolygon):
-            for poly in total_coverage_simplified.geoms:
-                if poly.area > 0.00001:
+            # Sort by area and take only the largest polygons (max 50)
+            sorted_polys = sorted(total_coverage_simplified.geoms, key=lambda p: p.area, reverse=True)
+            for poly in sorted_polys[:50]:
+                if poly.area > 0.0001:
                     coverage_data.append({"polygon": list(poly.exterior.coords)})
         else:
             coverage_data.append({"polygon": list(total_coverage_simplified.exterior.coords)})
