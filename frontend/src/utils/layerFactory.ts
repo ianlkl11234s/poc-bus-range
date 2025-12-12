@@ -136,12 +136,12 @@ function getPolygonFillColor(
   layerId: string,
   config: Record<string, unknown>
 ): [number, number, number, number] {
-  if (config.getFillColor) {
-    return config.getFillColor as [number, number, number, number];
-  }
-  // Handle comparison layers (with _2 suffix)
+  // Handle comparison layers (with _2 suffix) - PRIORITY over config
   if (layerId.endsWith('_2')) {
     return COLORS.compareCoverage.fill;
+  }
+  if (config.getFillColor) {
+    return config.getFillColor as [number, number, number, number];
   }
   switch (layerId) {
     case 'origin_isochrone':
@@ -160,12 +160,12 @@ function getPolygonLineColor(
   layerId: string,
   config: Record<string, unknown>
 ): [number, number, number, number] {
-  if (config.getLineColor) {
-    return config.getLineColor as [number, number, number, number];
-  }
-  // Handle comparison layers (with _2 suffix)
+  // Handle comparison layers (with _2 suffix) - PRIORITY over config
   if (layerId.endsWith('_2')) {
     return COLORS.compareCoverage.line;
+  }
+  if (config.getLineColor) {
+    return config.getLineColor as [number, number, number, number];
   }
   switch (layerId) {
     case 'origin_isochrone':
