@@ -39,6 +39,7 @@ export function StationBrowserPage() {
   const [selectedStation, setSelectedStation] = useState<StationWithServiceArea | null>(null);
   const [analyzeKey, setAnalyzeKey] = useState(0);
   const [coverageStats, setCoverageStats] = useState<StationCoverageStats | null>(null);
+  const [pointSizeScale, setPointSizeScale] = useState(1); // 點位大小縮放比例 (0.5 ~ 2)
 
   // Calculate max service area for color scaling
   const maxServiceArea = useMemo(() => {
@@ -108,16 +109,19 @@ export function StationBrowserPage() {
           getColor: (d) => getStationColor(d.service_area_sqkm, maxServiceArea),
           getRadius: (d) => {
             // Larger radius for stations with larger service areas
-            return 30 + (d.service_area_sqkm / maxServiceArea) * 70;
+            return (30 + (d.service_area_sqkm / maxServiceArea) * 70) * pointSizeScale;
           },
-          radiusMinPixels: 3,
-          radiusMaxPixels: 12,
+          radiusMinPixels: Math.max(2, 3 * pointSizeScale),
+          radiusMaxPixels: Math.max(4, 12 * pointSizeScale),
           pickable: true,
           opacity: selectedStation ? 0.4 : 0.8,
           onClick: ({ object }) => {
             if (object) {
               handleStationClick(object);
             }
+          },
+          updateTriggers: {
+            getRadius: [pointSizeScale, maxServiceArea],
           },
         })
       );
@@ -130,7 +134,7 @@ export function StationBrowserPage() {
     }
 
     return layerList;
-  }, [stations, maxServiceArea, selectedStation, layers, handleStationClick]);
+  }, [stations, maxServiceArea, selectedStation, layers, handleStationClick, pointSizeScale]);
 
   // Handle view state change
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -216,6 +220,27 @@ export function StationBrowserPage() {
               <span className="legend-color" style={{ backgroundColor: 'rgb(234, 67, 53)' }} />
               <span>最大 (&gt;75%)</span>
             </div>
+          </div>
+        </div>
+
+        {/* Point Size Control */}
+        <div className="point-size-section">
+          <div className="point-size-header">
+            <h3>點位大小</h3>
+            <span className="point-size-value">{pointSizeScale.toFixed(1)}x</span>
+          </div>
+          <input
+            type="range"
+            min="0.3"
+            max="2.5"
+            step="0.1"
+            value={pointSizeScale}
+            onChange={(e) => setPointSizeScale(parseFloat(e.target.value))}
+            className="point-size-slider"
+          />
+          <div className="point-size-labels">
+            <span>小</span>
+            <span>大</span>
           </div>
         </div>
 
