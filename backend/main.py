@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sse_starlette.sse import EventSourceResponse
 
 from data_loader import data_loader
-from accessibility import analyze_accessibility
+from accessibility import analyze_accessibility, analyze_station_coverage
 
 
 @asynccontextmanager
@@ -91,6 +91,46 @@ async def get_route_stations(route_uid: str):
         if station:
             stations.append(station)
     return {"route_uid": route_uid, "stations": stations}
+
+
+@app.get("/api/stations")
+async def get_all_stations():
+    """Get all stations with pre-calculated service areas for visualization"""
+    stations_with_areas = []
+    for uid, station in data_loader.stations.items():
+        service_area = data_loader.station_service_areas.get(uid, {})
+        stations_with_areas.append({
+            "station_uid": uid,
+            "station_name": station["station_name"],
+            "lat": station["lat"],
+            "lng": station["lng"],
+            "route_count": len(station.get("routes", [])),
+            "connected_stations": service_area.get("connected_stations", 0),
+            "service_area_sqkm": service_area.get("service_area_sqkm", 0),
+        })
+    return {
+        "count": len(stations_with_areas),
+        "stations": stations_with_areas,
+    }
+
+
+@app.get("/api/station/{station_uid}/coverage")
+async def get_station_coverage(
+    station_uid: str,
+    walk_time: int = Query(8, ge=1, le=20, description="Walk time in minutes"),
+):
+    """
+    Calculate and return the coverage area for a specific station.
+    Returns Server-Sent Events with analysis progress and results.
+    """
+    async def event_generator():
+        for event_type, data in analyze_station_coverage(station_uid, walk_time):
+            yield {
+                "event": event_type,
+                "data": json.dumps(data, ensure_ascii=False),
+            }
+
+    return EventSourceResponse(event_generator())
 
 
 if __name__ == "__main__":

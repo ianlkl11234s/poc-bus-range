@@ -33,6 +33,7 @@ class DataLoader:
         self.route_to_stations: Dict[str, List[str]] = {}
         self.stations_gdf: Optional[gpd.GeoDataFrame] = None
         self.walk_graph: Optional[nx.MultiDiGraph] = None
+        self.station_service_areas: Dict[str, Dict[str, Any]] = {}  # Pre-calculated service areas
         self._loaded = False
 
     def load_all(self, force_reload: bool = False) -> None:
@@ -52,6 +53,9 @@ class DataLoader:
         # Load walk graph
         print("Loading OSM walk graph...")
         self._load_walk_graph()
+
+        # Load service areas if available
+        self._load_service_areas()
 
         self._loaded = True
         print(f"Data loaded: {len(self.stations)} stations, {len(self.route_to_stations)} routes")
@@ -166,6 +170,20 @@ class DataLoader:
             print(f"  Walk graph: {self.walk_graph.number_of_nodes()} nodes, {self.walk_graph.number_of_edges()} edges")
         else:
             raise FileNotFoundError("No OSM walk graph found")
+
+    def _load_service_areas(self) -> None:
+        """Load pre-calculated service areas if available"""
+        service_areas_path = PREPROCESSED_ROOT / "station_service_areas.json"
+        if service_areas_path.exists():
+            print("Loading pre-calculated service areas...")
+            with open(service_areas_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            # Index by station_uid
+            for item in data:
+                self.station_service_areas[item["station_uid"]] = item
+            print(f"  Loaded {len(self.station_service_areas)} service area records")
+        else:
+            print("  Service areas not found (run calculate_station_service_areas.py)")
 
     def get_station(self, station_uid: str) -> Optional[Dict[str, Any]]:
         """Get station info by UID"""

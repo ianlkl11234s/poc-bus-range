@@ -285,3 +285,147 @@ def analyze_accessibility(
     })
 
     yield ("done", {"text": "分析完成"})
+
+
+def analyze_station_coverage(
+    station_uid: str,
+    walk_time_minutes: int = 8,
+) -> Generator[Tuple[str, Dict[str, Any]], None, None]:
+    """
+    Analyze coverage area for a specific station.
+
+    Similar to analyze_accessibility but starts from a station instead of coordinates.
+    """
+    # Ensure data is loaded
+    data_loader.load_all()
+
+    station = data_loader.get_station(station_uid)
+    if not station:
+        yield ("error", {"message": f"找不到站點: {station_uid}"})
+        return
+
+    yield ("status", {"text": f"分析站點: {station['station_name']}..."})
+
+    # Get station coordinates
+    lat = station["lat"]
+    lng = station["lng"]
+
+    # Add selected station marker
+    yield ("layer_update", {
+        "layer_id": "selected_station",
+        "layer_type": "ScatterplotLayer",
+        "layer_name": "選取站點",
+        "data": [{
+            "position": [lng, lat],
+            "name": station["station_name"],
+            "info": f"UID: {station_uid}",
+        }],
+        "config": {
+            "radiusMinPixels": 10,
+            "radiusMaxPixels": 20,
+        },
+    })
+
+    # Get all routes from this station
+    routes = station.get("routes", [])
+    yield ("status", {"text": f"該站有 {len(routes)} 條路線經過"})
+
+    if not routes:
+        yield ("stats_update", {
+            "station_name": station["station_name"],
+            "route_count": 0,
+            "reachable_stations": 0,
+            "coverage_area_sqkm": 0,
+        })
+        yield ("done", {"text": "分析完成（無路線經過）"})
+        return
+
+    # Find all stations reachable via these routes
+    yield ("status", {"text": "搜尋所有可達站點..."})
+
+    all_reachable_station_uids = set()
+    for route_uid in routes:
+        stations_on_route = data_loader.get_stations_by_route(route_uid)
+        all_reachable_station_uids.update(stations_on_route)
+
+    yield ("status", {"text": f"可達站點共 {len(all_reachable_station_uids)} 個"})
+
+    # Add reachable stations layer
+    reachable_stations_data = []
+    for uid in all_reachable_station_uids:
+        s = data_loader.get_station(uid)
+        if s and uid != station_uid:
+            reachable_stations_data.append({
+                "position": [s["lng"], s["lat"]],
+                "name": s["station_name"],
+                "info": f"路線數: {len(s.get('routes', []))}",
+            })
+
+    yield ("layer_update", {
+        "layer_id": "reachable_stations",
+        "layer_type": "ScatterplotLayer",
+        "layer_name": "可達站點",
+        "data": reachable_stations_data,
+        "config": {
+            "radiusMinPixels": 3,
+            "radiusMaxPixels": 6,
+        },
+    })
+
+    # Calculate total coverage
+    yield ("status", {"text": "計算總可達範圍..."})
+
+    walk_distance = calculate_walk_distance(walk_time_minutes)
+
+    station_points = []
+    for uid in all_reachable_station_uids:
+        s = data_loader.get_station(uid)
+        if s:
+            station_points.append(Point(s["lng"], s["lat"]))
+
+    if station_points:
+        gdf = gpd.GeoDataFrame(geometry=station_points, crs=CRS_WGS84)
+        gdf_proj = gdf.to_crs(CRS_TWD97)
+        gdf_proj["geometry"] = gdf_proj.geometry.buffer(walk_distance)
+
+        total_coverage_proj = unary_union(gdf_proj.geometry)
+
+        gdf_coverage = gpd.GeoDataFrame(geometry=[total_coverage_proj], crs=CRS_TWD97)
+        gdf_coverage_wgs84 = gdf_coverage.to_crs(CRS_WGS84)
+        total_coverage = gdf_coverage_wgs84.geometry[0]
+
+        coverage_area_sqkm = total_coverage_proj.area / 1_000_000
+
+        total_coverage_simplified = total_coverage.simplify(0.0005)
+
+        coverage_data = []
+        if isinstance(total_coverage_simplified, MultiPolygon):
+            for poly in total_coverage_simplified.geoms:
+                if poly.area > 0.00001:
+                    coverage_data.append({"polygon": list(poly.exterior.coords)})
+        else:
+            coverage_data.append({"polygon": list(total_coverage_simplified.exterior.coords)})
+
+        yield ("layer_update", {
+            "layer_id": "total_coverage",
+            "layer_type": "PolygonLayer",
+            "layer_name": "總可達範圍",
+            "data": coverage_data,
+            "config": {
+                "getFillColor": [76, 175, 80, 30],
+                "getLineColor": [76, 175, 80, 150],
+                "lineWidthMinPixels": 2,
+            },
+        })
+    else:
+        coverage_area_sqkm = 0
+
+    # Final stats
+    yield ("stats_update", {
+        "station_name": station["station_name"],
+        "route_count": len(routes),
+        "reachable_stations": len(all_reachable_station_uids),
+        "coverage_area_sqkm": coverage_area_sqkm,
+    })
+
+    yield ("done", {"text": "分析完成"})

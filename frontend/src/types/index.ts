@@ -113,3 +113,30 @@ export const LAYER_ORDER: Array<{ key: string; name: string }> = [
   { key: 'reachable_stations', name: '公車可達站點' },
   { key: 'total_coverage', name: '總可達範圍' },
 ];
+
+// Station browser layer order
+export const STATION_BROWSER_LAYER_ORDER: Array<{ key: string; name: string }> = [
+  { key: 'all_stations', name: '所有站點' },
+  { key: 'selected_station', name: '選取站點' },
+  { key: 'reachable_stations', name: '可達站點' },
+  { key: 'total_coverage', name: '服務範圍' },
+];
+
+// Station data with service area
+export interface StationWithServiceArea {
+  station_uid: string;
+  station_name: string;
+  lat: number;
+  lng: number;
+  route_count: number;
+  connected_stations: number;
+  service_area_sqkm: number;
+}
+
+// Station coverage stats
+export interface StationCoverageStats {
+  station_name: string;
+  route_count: number;
+  reachable_stations: number;
+  coverage_area_sqkm: number;
+}

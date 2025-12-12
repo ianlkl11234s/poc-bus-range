@@ -2,7 +2,7 @@
  * Map Component - Deck.gl + MapLibre GL
  */
 
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import DeckGL from '@deck.gl/react';
 import { Map as MapGL } from 'react-map-gl/maplibre';
 import { useMapStore } from '../store/useMapStore';
@@ -25,9 +25,19 @@ export function MapComponent() {
   }, [layers, selectedLayers]);
 
   // Handle view state changes
-  const onViewStateChange = ({ viewState: newViewState }: { viewState: typeof viewState }) => {
-    setViewState(newViewState);
-  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const onViewStateChange = useCallback((params: any) => {
+    const { viewState: newViewState } = params;
+    if (newViewState) {
+      setViewState({
+        latitude: newViewState.latitude,
+        longitude: newViewState.longitude,
+        zoom: newViewState.zoom,
+        pitch: newViewState.pitch ?? 0,
+        bearing: newViewState.bearing ?? 0,
+      });
+    }
+  }, [setViewState]);
 
   return (
     <div
