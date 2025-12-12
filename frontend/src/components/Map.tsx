@@ -1,0 +1,58 @@
+/**
+ * Map Component - Deck.gl + MapLibre GL
+ */
+
+import { useMemo } from 'react';
+import DeckGL from '@deck.gl/react';
+import { Map as MapGL } from 'react-map-gl/maplibre';
+import { useMapStore } from '../store/useMapStore';
+import { createVisibleLayers } from '../utils/layerFactory';
+import { LAYER_ORDER } from '../types';
+import 'maplibre-gl/dist/maplibre-gl.css';
+
+// CARTO Dark Matter basemap
+const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
+
+// Control panel width in pixels
+const CONTROL_PANEL_WIDTH = 360;
+
+export function MapComponent() {
+  const { viewState, setViewState, layers, selectedLayers } = useMapStore();
+
+  // Create Deck.gl layers from store data
+  const deckLayers = useMemo(() => {
+    return createVisibleLayers(layers, selectedLayers, LAYER_ORDER);
+  }, [layers, selectedLayers]);
+
+  // Handle view state changes
+  const onViewStateChange = ({ viewState: newViewState }: { viewState: typeof viewState }) => {
+    setViewState(newViewState);
+  };
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: -CONTROL_PANEL_WIDTH / 2,
+        right: CONTROL_PANEL_WIDTH / 2,
+        bottom: 0,
+      }}
+    >
+      <DeckGL
+        viewState={viewState}
+        onViewStateChange={onViewStateChange}
+        controller={true}
+        layers={deckLayers}
+        getTooltip={({ object }) => {
+          if (!object) return null;
+          const name = object.name || '';
+          const info = object.info || '';
+          return name || info ? `${name}\n${info}`.trim() : null;
+        }}
+      >
+        <MapGL mapStyle={MAP_STYLE} />
+      </DeckGL>
+    </div>
+  );
+}

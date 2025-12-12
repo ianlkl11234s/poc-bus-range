@@ -1,0 +1,191 @@
+/* Control Panel Styles */
+
+.control-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 360px;
+  height: 100%;
+  background-color: rgba(26, 26, 46, 0.95);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+}
+
+.control-panel-header {
+  padding: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.control-panel-header h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #fff;
+  margin: 0 0 8px 0;
+}
+
+.control-panel-description {
+  font-size: 0.85rem;
+  color: #888;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Control Sections */
+.control-section {
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.control-section h3 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #e0e0e0;
+  margin: 0 0 12px 0;
+}
+
+/* Input Groups */
+.input-group {
+  display: flex;
+  gap: 12px;
+}
+
+.input-group label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.input-group label span,
+.walk-time-group label span {
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.input-group input,
+.walk-time-group input {
+  padding: 10px 12px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  color: #e0e0e0;
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+}
+
+.input-group input:focus,
+.walk-time-group input:focus {
+  border-color: #1976d2;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.input-group input:disabled,
+.walk-time-group input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.walk-time-group {
+  margin-top: 12px;
+}
+
+.walk-time-group label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.walk-time-group input {
+  width: 100px;
+}
+
+/* Analyze Button */
+.analyze-button {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  background-color: #1976d2;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.analyze-button:hover:not(:disabled) {
+  background-color: #1565c0;
+}
+
+.analyze-button:disabled {
+  background-color: #555;
+  cursor: not-allowed;
+}
+
+/* Status Messages */
+.status-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.status-message {
+  font-size: 0.8rem;
+  color: #aaa;
+  padding: 6px 10px;
+  background-color: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  border-left: 3px solid #4caf50;
+}
+
+/* Statistics Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  background-color: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #FF9800;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: #888;
+  margin-top: 4px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .control-panel {
+    width: 100%;
+    height: auto;
+    max-height: 50%;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    top: auto;
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}
