@@ -352,27 +352,8 @@ def analyze_station_coverage(
 
     yield ("status", {"text": f"可達站點共 {len(all_reachable_station_uids)} 個"})
 
-    # Add reachable stations layer
-    reachable_stations_data = []
-    for uid in all_reachable_station_uids:
-        s = data_loader.get_station(uid)
-        if s and uid != station_uid:
-            reachable_stations_data.append({
-                "position": [s["lng"], s["lat"]],
-                "name": s["station_name"],
-                "info": f"路線數: {len(s.get('routes', []))}",
-            })
-
-    yield ("layer_update", {
-        "layer_id": "reachable_stations",
-        "layer_type": "ScatterplotLayer",
-        "layer_name": "可達站點",
-        "data": reachable_stations_data,
-        "config": {
-            "radiusMinPixels": 3,
-            "radiusMaxPixels": 6,
-        },
-    })
+    # Note: Skip reachable stations scatter layer for better performance
+    # The coverage polygon already shows the reachable area visually
 
     # Calculate total coverage
     yield ("status", {"text": "計算總可達範圍..."})
