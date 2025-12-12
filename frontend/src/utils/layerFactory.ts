@@ -35,10 +35,10 @@ const COLORS = {
     fill: [76, 175, 80, 30] as [number, number, number, number],
     line: [76, 175, 80, 150] as [number, number, number, number],
   },
-  // Comparison coverage - orange with transparency
+  // Comparison coverage - orange with transparency (more visible)
   compareCoverage: {
-    fill: [255, 152, 0, 30] as [number, number, number, number],
-    line: [255, 152, 0, 180] as [number, number, number, number],
+    fill: [255, 152, 0, 50] as [number, number, number, number],
+    line: [255, 152, 0, 220] as [number, number, number, number],
   },
   // Compare selected station - orange
   compareStation: [255, 152, 0, 255] as [number, number, number, number],
