@@ -266,23 +266,176 @@
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   background-color: rgba(0, 0, 0, 0.2);
   flex-shrink: 0;
+  overflow-y: auto;
 }
 
-.selected-station-section h3 {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #e0e0e0;
-  margin: 0 0 12px 0;
-}
-
-.selected-station-info {
+.selected-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 12px;
 }
 
+.selected-header h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #e0e0e0;
+  margin: 0;
+}
+
+.clear-btn {
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  color: #aaa;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.clear-btn:hover {
+  background-color: rgba(234, 67, 53, 0.3);
+  border-color: rgba(234, 67, 53, 0.5);
+  color: #fff;
+}
+
+/* Station Card */
+.station-card {
+  padding: 12px;
+  background-color: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  border-left: 3px solid transparent;
+}
+
+.station-card.primary {
+  border-left-color: #4caf50;
+}
+
+.station-card.compare {
+  border-left-color: #ff9800;
+}
+
+.station-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.station-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.station-indicator.primary {
+  background-color: #4caf50;
+}
+
+.station-indicator.compare {
+  background-color: #ff9800;
+}
+
+.station-label {
+  font-size: 0.7rem;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
 .station-name-large {
-  font-size: 1.1rem;
+  font-size: 1rem;
   font-weight: 600;
   color: #fff;
+  margin-bottom: 8px;
+}
+
+.coverage-stats-compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: #aaa;
+}
+
+.coverage-stats-compact span {
+  background-color: rgba(255, 255, 255, 0.05);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+/* Loading Compact */
+.loading-coverage-compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.loading-spinner-small {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-top-color: #1976d2;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+/* Comparison Summary */
+.comparison-summary {
+  padding: 12px;
+  background-color: rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+.comparison-summary h4 {
+  font-size: 0.75rem;
+  color: #888;
+  margin: 0 0 8px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.comparison-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.comparison-label {
+  font-size: 0.85rem;
+  color: #aaa;
+}
+
+.comparison-value {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.comparison-value.positive {
+  color: #4caf50;
+}
+
+.comparison-value.negative {
+  color: #ff9800;
+}
+
+/* Hint Text */
+.hint-text {
+  font-size: 0.8rem;
+  color: #666;
+  text-align: center;
+  padding: 12px;
+  font-style: italic;
+}
+
+/* Legacy styles for compatibility */
+.selected-station-info {
+  margin-bottom: 12px;
 }
 
 .station-uid {

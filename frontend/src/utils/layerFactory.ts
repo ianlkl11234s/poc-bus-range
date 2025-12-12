@@ -35,6 +35,13 @@ const COLORS = {
     fill: [76, 175, 80, 30] as [number, number, number, number],
     line: [76, 175, 80, 150] as [number, number, number, number],
   },
+  // Comparison coverage - orange with transparency
+  compareCoverage: {
+    fill: [255, 152, 0, 30] as [number, number, number, number],
+    line: [255, 152, 0, 180] as [number, number, number, number],
+  },
+  // Compare selected station - orange
+  compareStation: [255, 152, 0, 255] as [number, number, number, number],
 };
 
 /**
@@ -84,6 +91,14 @@ export function createDeckLayer(layerData: LayerData, id: string) {
  * Get default color based on layer ID
  */
 function getDefaultColor(layerId: string): [number, number, number, number] {
+  // Handle comparison layers (with _2 suffix)
+  if (layerId.endsWith('_2')) {
+    const baseId = layerId.slice(0, -2);
+    if (baseId === 'selected_station') {
+      return COLORS.compareStation;
+    }
+    return COLORS.reachableStations; // Orange for comparison
+  }
   switch (layerId) {
     case 'input_point':
       return COLORS.inputPoint;
@@ -91,6 +106,8 @@ function getDefaultColor(layerId: string): [number, number, number, number] {
       return COLORS.nearbyStations;
     case 'reachable_stations':
       return COLORS.reachableStations;
+    case 'selected_station':
+      return COLORS.nearbyStations; // Cyan for primary
     default:
       return [255, 255, 255, 200];
   }
@@ -122,6 +139,10 @@ function getPolygonFillColor(
   if (config.getFillColor) {
     return config.getFillColor as [number, number, number, number];
   }
+  // Handle comparison layers (with _2 suffix)
+  if (layerId.endsWith('_2')) {
+    return COLORS.compareCoverage.fill;
+  }
   switch (layerId) {
     case 'origin_isochrone':
       return COLORS.originIsochrone.fill;
@@ -141,6 +162,10 @@ function getPolygonLineColor(
 ): [number, number, number, number] {
   if (config.getLineColor) {
     return config.getLineColor as [number, number, number, number];
+  }
+  // Handle comparison layers (with _2 suffix)
+  if (layerId.endsWith('_2')) {
+    return COLORS.compareCoverage.line;
   }
   switch (layerId) {
     case 'origin_isochrone':

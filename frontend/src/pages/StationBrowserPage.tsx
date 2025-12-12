@@ -36,10 +36,17 @@ export function StationBrowserPage() {
   // Local state
   const [stations, setStations] = useState<StationWithServiceArea[]>([]);
   const [loadingStations, setLoadingStations] = useState(true);
-  const [selectedStation, setSelectedStation] = useState<StationWithServiceArea | null>(null);
-  const [analyzeKey, setAnalyzeKey] = useState(0);
-  const [coverageStats, setCoverageStats] = useState<StationCoverageStats | null>(null);
   const [pointSizeScale, setPointSizeScale] = useState(1); // 點位大小縮放比例 (0.5 ~ 2)
+
+  // Primary station (green coverage)
+  const [primaryStation, setPrimaryStation] = useState<StationWithServiceArea | null>(null);
+  const [primaryKey, setPrimaryKey] = useState(0);
+  const [primaryStats, setPrimaryStats] = useState<StationCoverageStats | null>(null);
+
+  // Compare station (orange coverage)
+  const [compareStation, setCompareStation] = useState<StationWithServiceArea | null>(null);
+  const [compareKey, setCompareKey] = useState(0);
+  const [compareStats, setCompareStats] = useState<StationCoverageStats | null>(null);
 
   // Calculate max service area for color scaling
   const maxServiceArea = useMemo(() => {
@@ -62,24 +69,69 @@ export function StationBrowserPage() {
     loadStations();
   }, []);
 
-  // Handle station click
+  // Handle station click - alternates between primary and compare
   const handleStationClick = useCallback((station: StationWithServiceArea) => {
-    setSelectedStation(station);
-    setCoverageStats(null);
-    setAnalyzeKey((k) => k + 1);
+    // If no primary station, set as primary
+    if (!primaryStation) {
+      setPrimaryStation(station);
+      setPrimaryStats(null);
+      setPrimaryKey((k) => k + 1);
+    }
+    // If clicking the same station, ignore
+    else if (station.station_uid === primaryStation.station_uid) {
+      return;
+    }
+    // If clicking a different station and it's already compare, ignore
+    else if (compareStation && station.station_uid === compareStation.station_uid) {
+      return;
+    }
+    // Otherwise set as compare station
+    else {
+      setCompareStation(station);
+      setCompareStats(null);
+      setCompareKey((k) => k + 1);
+    }
+  }, [primaryStation, compareStation]);
+
+  // Clear all selections
+  const handleClearSelection = useCallback(() => {
+    setPrimaryStation(null);
+    setPrimaryStats(null);
+    setCompareStation(null);
+    setCompareStats(null);
+    // Clear layers from store
+    const { removeLayer } = useMapStore.getState();
+    removeLayer('selected_station');
+    removeLayer('total_coverage');
+    removeLayer('selected_station_2');
+    removeLayer('total_coverage_2');
   }, []);
 
   // Handle stats update from SSE
-  const handleStatsUpdate = useCallback((stats: StationCoverageStats) => {
-    setCoverageStats(stats);
+  const handlePrimaryStatsUpdate = useCallback((stats: StationCoverageStats) => {
+    setPrimaryStats(stats);
   }, []);
 
-  // Use station SSE hook
+  const handleCompareStatsUpdate = useCallback((stats: StationCoverageStats) => {
+    setCompareStats(stats);
+  }, []);
+
+  // Primary station SSE hook
   useStationSSE({
-    stationUid: selectedStation?.station_uid ?? '',
+    stationUid: primaryStation?.station_uid ?? '',
     walkTime: 8,
-    enabled: selectedStation !== null && analyzeKey > 0,
-    onStatsUpdate: handleStatsUpdate,
+    enabled: primaryStation !== null && primaryKey > 0,
+    onStatsUpdate: handlePrimaryStatsUpdate,
+  });
+
+  // Compare station SSE hook (with _2 prefix for layers)
+  useStationSSE({
+    stationUid: compareStation?.station_uid ?? '',
+    walkTime: 8,
+    enabled: compareStation !== null && compareKey > 0,
+    layerPrefix: '_2',
+    skipFlyTo: true,
+    onStatsUpdate: handleCompareStatsUpdate,
   });
 
   // Create layers
@@ -87,20 +139,21 @@ export function StationBrowserPage() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const layerList: any[] = [];
 
-    // Total coverage layer (from backend)
+    // Compare coverage layer (orange, render first so primary is on top)
+    if (layers.total_coverage_2) {
+      const layer = createDeckLayer(layers.total_coverage_2, 'total_coverage_2');
+      if (layer) layerList.push(layer);
+    }
+
+    // Primary total coverage layer (green)
     if (layers.total_coverage) {
       const layer = createDeckLayer(layers.total_coverage, 'total_coverage');
       if (layer) layerList.push(layer);
     }
 
-    // Reachable stations layer (from backend)
-    if (layers.reachable_stations) {
-      const layer = createDeckLayer(layers.reachable_stations, 'reachable_stations');
-      if (layer) layerList.push(layer);
-    }
-
     // All stations layer
     if (stations.length > 0) {
+      const hasSelection = primaryStation || compareStation;
       layerList.push(
         new ScatterplotLayer<StationWithServiceArea>({
           id: 'all_stations',
@@ -114,7 +167,7 @@ export function StationBrowserPage() {
           radiusMinPixels: Math.max(2, 3 * pointSizeScale),
           radiusMaxPixels: Math.max(4, 12 * pointSizeScale),
           pickable: true,
-          opacity: selectedStation ? 0.4 : 0.8,
+          opacity: hasSelection ? 0.4 : 0.8,
           onClick: ({ object }) => {
             if (object) {
               handleStationClick(object);
@@ -122,19 +175,26 @@ export function StationBrowserPage() {
           },
           updateTriggers: {
             getRadius: [pointSizeScale, maxServiceArea],
+            opacity: [primaryStation, compareStation],
           },
         })
       );
     }
 
-    // Selected station layer (from backend)
+    // Primary selected station layer (cyan)
     if (layers.selected_station) {
       const layer = createDeckLayer(layers.selected_station, 'selected_station');
       if (layer) layerList.push(layer);
     }
 
+    // Compare selected station layer (orange)
+    if (layers.selected_station_2) {
+      const layer = createDeckLayer(layers.selected_station_2, 'selected_station_2');
+      if (layer) layerList.push(layer);
+    }
+
     return layerList;
-  }, [stations, maxServiceArea, selectedStation, layers, handleStationClick, pointSizeScale]);
+  }, [stations, maxServiceArea, primaryStation, compareStation, layers, handleStationClick, pointSizeScale]);
 
   // Handle view state change
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -253,41 +313,87 @@ export function StationBrowserPage() {
           )}
         </div>
 
-        {/* Selected Station Info */}
-        {selectedStation && (
+        {/* Selected Stations Info */}
+        {(primaryStation || compareStation) && (
           <div className="selected-station-section">
-            <h3>選取站點</h3>
-            <div className="selected-station-info">
-              <div className="station-name-large">{selectedStation.station_name}</div>
-              <div className="station-uid">UID: {selectedStation.station_uid}</div>
+            <div className="selected-header">
+              <h3>選取站點</h3>
+              <button className="clear-btn" onClick={handleClearSelection}>
+                清除選擇
+              </button>
             </div>
 
-            {isLoading ? (
-              <div className="loading-coverage">
-                <div className="loading-spinner" />
-                <span>計算中...</span>
+            {/* Primary Station */}
+            {primaryStation && (
+              <div className="station-card primary">
+                <div className="station-card-header">
+                  <span className="station-indicator primary" />
+                  <span className="station-label">主要站點</span>
+                </div>
+                <div className="station-name-large">{primaryStation.station_name}</div>
+                {primaryStats ? (
+                  <div className="coverage-stats-compact">
+                    <span>路線: {primaryStats.route_count}</span>
+                    <span>站點: {primaryStats.reachable_stations}</span>
+                    <span>面積: {primaryStats.coverage_area_sqkm.toFixed(2)} km²</span>
+                  </div>
+                ) : isLoading ? (
+                  <div className="loading-coverage-compact">
+                    <div className="loading-spinner-small" />
+                    <span>計算中...</span>
+                  </div>
+                ) : null}
               </div>
-            ) : coverageStats ? (
-              <div className="coverage-stats">
-                <div className="stat-row">
-                  <span className="stat-label">經過路線</span>
-                  <span className="stat-value">{coverageStats.route_count}</span>
+            )}
+
+            {/* Compare Station */}
+            {compareStation && (
+              <div className="station-card compare">
+                <div className="station-card-header">
+                  <span className="station-indicator compare" />
+                  <span className="station-label">對比站點</span>
                 </div>
-                <div className="stat-row">
-                  <span className="stat-label">可達站點</span>
-                  <span className="stat-value">{coverageStats.reachable_stations}</span>
-                </div>
-                <div className="stat-row">
-                  <span className="stat-label">服務面積</span>
-                  <span className="stat-value">{coverageStats.coverage_area_sqkm.toFixed(2)} km²</span>
+                <div className="station-name-large">{compareStation.station_name}</div>
+                {compareStats ? (
+                  <div className="coverage-stats-compact">
+                    <span>路線: {compareStats.route_count}</span>
+                    <span>站點: {compareStats.reachable_stations}</span>
+                    <span>面積: {compareStats.coverage_area_sqkm.toFixed(2)} km²</span>
+                  </div>
+                ) : isLoading ? (
+                  <div className="loading-coverage-compact">
+                    <div className="loading-spinner-small" />
+                    <span>計算中...</span>
+                  </div>
+                ) : null}
+              </div>
+            )}
+
+            {/* Comparison Summary */}
+            {primaryStats && compareStats && (
+              <div className="comparison-summary">
+                <h4>對比結果</h4>
+                <div className="comparison-row">
+                  <span className="comparison-label">面積差異</span>
+                  <span className={`comparison-value ${primaryStats.coverage_area_sqkm > compareStats.coverage_area_sqkm ? 'positive' : 'negative'}`}>
+                    {primaryStats.coverage_area_sqkm > compareStats.coverage_area_sqkm ? '+' : ''}
+                    {(primaryStats.coverage_area_sqkm - compareStats.coverage_area_sqkm).toFixed(2)} km²
+                  </span>
                 </div>
               </div>
-            ) : null}
+            )}
+
+            {/* Hint for second station */}
+            {primaryStation && !compareStation && (
+              <div className="hint-text">
+                點擊另一個站點進行對比
+              </div>
+            )}
 
             {/* Status Messages */}
             {statusMessages.length > 0 && (
               <div className="status-messages">
-                {statusMessages.slice(-5).map((msg, idx) => (
+                {statusMessages.slice(-3).map((msg, idx) => (
                   <div key={idx} className="status-message">
                     {msg}
                   </div>

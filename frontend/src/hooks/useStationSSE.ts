@@ -10,6 +10,8 @@ interface UseStationSSEOptions {
   stationUid: string;
   walkTime: number;
   enabled: boolean;
+  layerPrefix?: string; // 用於區分不同站點的圖層 (e.g., '', '_2')
+  skipFlyTo?: boolean; // 是否跳過飛行動畫
   onStatsUpdate?: (stats: StationCoverageStats) => void;
 }
 
@@ -17,6 +19,8 @@ export function useStationSSE({
   stationUid,
   walkTime,
   enabled,
+  layerPrefix = '',
+  skipFlyTo = false,
   onStatsUpdate,
 }: UseStationSSEOptions) {
   const eventSourceRef = useRef<EventSource | null>(null);
@@ -33,11 +37,13 @@ export function useStationSSE({
   useEffect(() => {
     if (!enabled || !stationUid) return;
 
-    // Clear previous analysis layers but keep all_stations
-    removeLayer('selected_station');
-    removeLayer('reachable_stations');
-    removeLayer('total_coverage');
-    clearStatusMessages();
+    // Clear previous analysis layers for this prefix
+    removeLayer(`selected_station${layerPrefix}`);
+    removeLayer(`reachable_stations${layerPrefix}`);
+    removeLayer(`total_coverage${layerPrefix}`);
+    if (!layerPrefix) {
+      clearStatusMessages();
+    }
     setLoading(true);
 
     // Create SSE connection
@@ -60,10 +66,16 @@ export function useStationSSE({
             data: unknown[];
             config?: Record<string, unknown>;
           };
-          addLayer(layerData);
+          // Add prefix to layer_id for differentiation
+          const prefixedLayerData = {
+            ...layerData,
+            layer_id: `${layerData.layer_id}${layerPrefix}`,
+            layer_name: layerPrefix ? `${layerData.layer_name} (對比)` : layerData.layer_name,
+          };
+          addLayer(prefixedLayerData);
 
-          // Fly to station when selected_station layer is added
-          if (layerData.layer_id === 'selected_station' && layerData.data.length > 0) {
+          // Fly to station when selected_station layer is added (unless skipFlyTo)
+          if (layerData.layer_id === 'selected_station' && layerData.data.length > 0 && !skipFlyTo) {
             const stationData = layerData.data[0] as { position: [number, number] };
             setViewState({
               latitude: stationData.position[1],
@@ -139,6 +151,8 @@ export function useStationSSE({
     stationUid,
     walkTime,
     enabled,
+    layerPrefix,
+    skipFlyTo,
     addLayer,
     removeLayer,
     setLoading,
