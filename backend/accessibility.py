@@ -252,19 +252,21 @@ def analyze_accessibility(
         # Simplify for visualization (reduce point count)
         total_coverage_simplified = total_coverage.simplify(0.0005)
 
-        # Convert to coordinate list
+        # Convert to coordinate list(s) - handle both Polygon and MultiPolygon
+        coverage_data = []
         if isinstance(total_coverage_simplified, MultiPolygon):
-            # Take the largest polygon for simplicity
-            largest = max(total_coverage_simplified.geoms, key=lambda p: p.area)
-            coverage_coords = list(largest.exterior.coords)
+            # Include all polygons, not just the largest
+            for poly in total_coverage_simplified.geoms:
+                if poly.area > 0.00001:  # Filter out very small polygons
+                    coverage_data.append({"polygon": list(poly.exterior.coords)})
         else:
-            coverage_coords = list(total_coverage_simplified.exterior.coords)
+            coverage_data.append({"polygon": list(total_coverage_simplified.exterior.coords)})
 
         yield ("layer_update", {
             "layer_id": "total_coverage",
             "layer_type": "PolygonLayer",
             "layer_name": "總可達範圍",
-            "data": [{"polygon": coverage_coords}],
+            "data": coverage_data,
             "config": {
                 "getFillColor": [76, 175, 80, 30],
                 "getLineColor": [76, 175, 80, 150],
