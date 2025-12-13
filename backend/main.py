@@ -25,11 +25,18 @@ limiter = Limiter(key_func=get_remote_address)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Load data on startup"""
-    print("Starting up - loading data...")
-    data_loader.load_all()
-    print("Data loaded successfully")
+    print("Starting up - loading data...", flush=True)
+    try:
+        data_loader.load_all()
+        print("Data loaded successfully", flush=True)
+    except Exception as e:
+        print(f"Error loading data: {e}", flush=True)
+        import traceback
+        traceback.print_exc()
+        print("Continuing without data - API will be limited", flush=True)
     yield
-    print("Shutting down")
+    print("Shutting down", flush=True)
+
 
 
 app = FastAPI(
