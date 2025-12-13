@@ -2,15 +2,28 @@
  * Bus Range Analysis - Main Application
  */
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { AnalysisPage } from './pages/AnalysisPage';
 import { StationBrowserPage } from './pages/StationBrowserPage';
+import { useMapStore } from './store/useMapStore';
 import './App.css';
 
 type PageType = 'analysis' | 'stations';
 
 function App() {
   const [currentPage, setCurrentPage] = useState<PageType>('analysis');
+  const { clearLayers, clearStats, clearStatusMessages } = useMapStore();
+
+  // Handle page change with cleanup
+  const handlePageChange = useCallback((page: PageType) => {
+    if (page !== currentPage) {
+      // Clear previous page's data
+      clearLayers();
+      clearStats();
+      clearStatusMessages();
+      setCurrentPage(page);
+    }
+  }, [currentPage, clearLayers, clearStats, clearStatusMessages]);
 
   return (
     <div className="app">
@@ -21,13 +34,13 @@ function App() {
           <nav className="app-nav">
             <button
               className={`nav-tab ${currentPage === 'analysis' ? 'active' : ''}`}
-              onClick={() => setCurrentPage('analysis')}
+              onClick={() => handlePageChange('analysis')}
             >
               座標分析
             </button>
             <button
               className={`nav-tab ${currentPage === 'stations' ? 'active' : ''}`}
-              onClick={() => setCurrentPage('stations')}
+              onClick={() => handlePageChange('stations')}
             >
               站點瀏覽
             </button>
