@@ -37,27 +37,45 @@ class DataLoader:
 
     def load_all(self, force_reload: bool = False) -> None:
         """Load all data (from preprocessed if available)"""
+        import sys
+
         if self._loaded and not force_reload:
             return
 
-        # Check if preprocessed data exists
-        if self._preprocessed_exists() and not force_reload:
-            print("Loading from preprocessed data...")
-            self._load_preprocessed()
-        else:
-            print("Building indices from raw data...")
-            self._build_from_raw()
-            self._save_preprocessed()
+        print("=" * 50, flush=True)
+        print("Starting data loading...", flush=True)
+        print(f"  Working directory: {Path.cwd()}", flush=True)
+        print(f"  PREPROCESSED_ROOT: {PREPROCESSED_ROOT}", flush=True)
+        print(f"  PREPROCESSED_ROOT exists: {PREPROCESSED_ROOT.exists()}", flush=True)
 
-        # Load walk graph
-        print("Loading OSM walk graph...")
-        self._load_walk_graph()
+        try:
+            # Check if preprocessed data exists
+            if self._preprocessed_exists() and not force_reload:
+                print("Loading from preprocessed data...", flush=True)
+                self._load_preprocessed()
+                print("  Preprocessed data loaded successfully", flush=True)
+            else:
+                print("Building indices from raw data...", flush=True)
+                self._build_from_raw()
+                self._save_preprocessed()
 
-        # Load service areas if available
-        self._load_service_areas()
+            # Load walk graph
+            print("Loading OSM walk graph...", flush=True)
+            self._load_walk_graph()
 
-        self._loaded = True
-        print(f"Data loaded: {len(self.stations)} stations, {len(self.route_to_stations)} routes")
+            # Load service areas if available
+            print("Loading service areas...", flush=True)
+            self._load_service_areas()
+
+            self._loaded = True
+            print("=" * 50, flush=True)
+            print(f"Data loaded successfully: {len(self.stations)} stations, {len(self.route_to_stations)} routes", flush=True)
+
+        except Exception as e:
+            print(f"Error during data loading: {e}", file=sys.stderr, flush=True)
+            import traceback
+            traceback.print_exc()
+            raise
 
     def _preprocessed_exists(self) -> bool:
         """Check if preprocessed data files exist"""
@@ -153,14 +171,26 @@ class DataLoader:
 
     def _load_walk_graph(self) -> None:
         """Load and merge OSM walk graphs"""
+        import sys
         graphs = []
 
-        for graph_path in [OSM_WALK_GRAPH_TAIPEI, OSM_WALK_GRAPH_NEW_TAIPEI, OSM_WALK_GRAPH_KEELUNG]:
+        graph_paths = [OSM_WALK_GRAPH_TAIPEI, OSM_WALK_GRAPH_NEW_TAIPEI, OSM_WALK_GRAPH_KEELUNG]
+
+        # Debug: print paths being checked
+        print(f"  Checking graph paths:")
+        for p in graph_paths:
+            print(f"    {p} (exists: {p.exists()})")
+
+        for graph_path in graph_paths:
             if graph_path.exists():
-                print(f"  Loading {graph_path.name}...")
-                with open(graph_path, "rb") as f:
-                    G = pickle.load(f)
-                    graphs.append(G)
+                try:
+                    print(f"  Loading {graph_path.name}...", flush=True)
+                    with open(graph_path, "rb") as f:
+                        G = pickle.load(f)
+                        graphs.append(G)
+                    print(f"    Loaded successfully", flush=True)
+                except Exception as e:
+                    print(f"  Error loading {graph_path.name}: {e}", file=sys.stderr)
             else:
                 print(f"  Warning: {graph_path} not found")
 
@@ -169,12 +199,13 @@ class DataLoader:
             if len(graphs) == 1:
                 self.walk_graph = graphs[0]
             else:
-                print("  Composing graphs...")
+                print("  Composing graphs...", flush=True)
                 self.walk_graph = nx.compose_all(graphs)
 
-            print(f"  Walk graph: {self.walk_graph.number_of_nodes()} nodes, {self.walk_graph.number_of_edges()} edges")
+            print(f"  Walk graph: {self.walk_graph.number_of_nodes()} nodes, {self.walk_graph.number_of_edges()} edges", flush=True)
         else:
-            raise FileNotFoundError("No OSM walk graph found")
+            print("  Warning: No OSM walk graph found - analyze endpoints will be unavailable", flush=True)
+            self.walk_graph = None
 
     def _load_service_areas(self) -> None:
         """Load pre-calculated service areas if available"""
