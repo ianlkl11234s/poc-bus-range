@@ -31,8 +31,8 @@ dist/
 *.log
 npm-debug.log*
 
-# Preprocessed data (can be regenerated)
-data/preprocessed/
+# Preprocessed data - included for deployment
+# data/preprocessed/
 
 # Cache
 .cache/

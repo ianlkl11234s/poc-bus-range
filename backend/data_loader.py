@@ -13,7 +13,6 @@ import pandas as pd
 from shapely.geometry import Point
 
 from config import (
-    BUS_STATIONS_RAW,
     OSM_WALK_GRAPH_TAIPEI,
     OSM_WALK_GRAPH_NEW_TAIPEI,
     OSM_WALK_GRAPH_KEELUNG,
@@ -80,10 +79,16 @@ class DataLoader:
         self.stations_gdf = self.stations_gdf.set_index("station_uid")
 
     def _build_from_raw(self) -> None:
-        """Build indices from raw bus station data"""
-        # Load raw data
-        with open(BUS_STATIONS_RAW, "r", encoding="utf-8") as f:
-            raw_data = json.load(f)
+        """Build indices from raw bus station data
+
+        Note: This method requires raw TDX data which is not included in the repository.
+        The preprocessed data files should be used instead.
+        """
+        raise FileNotFoundError(
+            "Raw bus station data is not included in this repository. "
+            "Please ensure preprocessed data exists in data/preprocessed/ or "
+            "provide raw TDX data and update config.py accordingly."
+        )
 
         stations_list = []
 

@@ -9,12 +9,15 @@ PROJECT_ROOT = Path(__file__).parent.parent
 BACKEND_ROOT = Path(__file__).parent
 DATA_ROOT = PROJECT_ROOT / "data"
 
-# Source data paths (from taipei-gis-analytics)
-SOURCE_DATA_ROOT = Path("/Users/migu/Desktop/資料庫/gen_ai_try/ichef_工作用/GIS/taipei-gis-analytics")
-BUS_STATIONS_RAW = SOURCE_DATA_ROOT / "data/raw/tdx/bus_stations/tri_city_bus_stations_raw_20251130.json"
-OSM_WALK_GRAPH_TAIPEI = SOURCE_DATA_ROOT / "data/raw/osm_road/taipei/taipei_walk_graph.pkl"
-OSM_WALK_GRAPH_NEW_TAIPEI = SOURCE_DATA_ROOT / "data/raw/osm_road/new_taipei/new_taipei_walk_graph.pkl"
-OSM_WALK_GRAPH_KEELUNG = SOURCE_DATA_ROOT / "data/raw/osm_road/keelung/keelung_walk_graph.pkl"
+# Raw data paths (included in project for standalone deployment)
+RAW_DATA_ROOT = DATA_ROOT / "raw"
+OSM_WALK_GRAPH_TAIPEI = RAW_DATA_ROOT / "osm_road/taipei/taipei_walk_graph.pkl"
+OSM_WALK_GRAPH_NEW_TAIPEI = RAW_DATA_ROOT / "osm_road/new_taipei/new_taipei_walk_graph.pkl"
+OSM_WALK_GRAPH_KEELUNG = RAW_DATA_ROOT / "osm_road/keelung/keelung_walk_graph.pkl"
+
+# Legacy: Original source data path (for regenerating preprocessed data)
+# SOURCE_DATA_ROOT = Path("/Users/migu/Desktop/資料庫/gen_ai_try/ichef_工作用/GIS/taipei-gis-analytics")
+# BUS_STATIONS_RAW = SOURCE_DATA_ROOT / "data/raw/tdx/bus_stations/tri_city_bus_stations_raw_20251130.json"
 
 # Preprocessed data paths
 PREPROCESSED_ROOT = DATA_ROOT / "preprocessed"
