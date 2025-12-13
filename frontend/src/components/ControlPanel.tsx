@@ -23,6 +23,9 @@ export function ControlPanel() {
     statusMessages,
     inputMode,
     setInputMode,
+    clearLayers,
+    clearStats,
+    clearStatusMessages,
   } = useMapStore();
 
   // Trigger for SSE analysis
@@ -58,6 +61,16 @@ export function ControlPanel() {
     setLastAnalysis({ lat, lng, walkTime: walkTimeMinutes });
     setAnalyzeKey((k) => k + 1);
   };
+
+  const handleClear = () => {
+    clearLayers();
+    clearStats();
+    clearStatusMessages();
+    setLastAnalysis(null);
+  };
+
+  // Check if there's any analysis result to clear
+  const hasResults = stats !== null || lastAnalysis !== null;
 
   return (
     <div className="control-panel">
@@ -152,13 +165,22 @@ export function ControlPanel() {
           </label>
         </div>
 
-        <button
-          className="analyze-button"
-          onClick={handleAnalyze}
-          disabled={isLoading}
-        >
-          {isLoading ? '分析中...' : '開始分析'}
-        </button>
+        <div className="button-group">
+          <button
+            className="analyze-button"
+            onClick={handleAnalyze}
+            disabled={isLoading}
+          >
+            {isLoading ? '分析中...' : '開始分析'}
+          </button>
+          <button
+            className="clear-button"
+            onClick={handleClear}
+            disabled={isLoading || !hasResults}
+          >
+            清除選擇
+          </button>
+        </div>
       </div>
 
       {/* Layer Control */}
