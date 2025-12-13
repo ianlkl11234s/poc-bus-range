@@ -47,6 +47,61 @@
   margin: 0 0 12px 0;
 }
 
+/* Input Mode Toggle */
+.input-mode-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mode-btn {
+  flex: 1;
+  padding: 10px 12px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  color: #aaa;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mode-btn:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+.mode-btn.active {
+  background-color: #1976d2;
+  border-color: #1976d2;
+  color: #fff;
+}
+
+.mode-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Input Mode Hint */
+.input-mode-hint {
+  font-size: 0.8rem;
+  color: #888;
+  margin: 0 0 12px 0;
+  line-height: 1.5;
+}
+
+.tgos-link {
+  color: #64b5f6;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.tgos-link:hover {
+  color: #90caf9;
+  text-decoration: underline;
+}
+
 /* Input Groups */
 .input-group {
   display: flex;
@@ -87,6 +142,11 @@
 .walk-time-group input:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.input-group input[readonly] {
+  background-color: rgba(255, 255, 255, 0.04);
+  cursor: default;
 }
 
 .walk-time-group {

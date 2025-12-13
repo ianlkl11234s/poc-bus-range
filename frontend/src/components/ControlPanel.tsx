@@ -21,6 +21,8 @@ export function ControlPanel() {
     isLoading,
     stats,
     statusMessages,
+    inputMode,
+    setInputMode,
   } = useMapStore();
 
   // Trigger for SSE analysis
@@ -68,7 +70,49 @@ export function ControlPanel() {
 
       {/* Input Section */}
       <div className="control-section">
-        <h3>輸入座標</h3>
+        <h3>選擇座標</h3>
+
+        {/* Input Mode Toggle */}
+        <div className="input-mode-toggle">
+          <button
+            className={`mode-btn ${inputMode === 'click' ? 'active' : ''}`}
+            onClick={() => setInputMode('click')}
+            disabled={isLoading}
+          >
+            點選地圖
+          </button>
+          <button
+            className={`mode-btn ${inputMode === 'manual' ? 'active' : ''}`}
+            onClick={() => setInputMode('manual')}
+            disabled={isLoading}
+          >
+            輸入座標
+          </button>
+        </div>
+
+        {/* Mode-specific hint */}
+        {inputMode === 'click' && (
+          <p className="input-mode-hint">
+            點擊地圖上任意位置選取座標
+          </p>
+        )}
+
+        {inputMode === 'manual' && (
+          <p className="input-mode-hint">
+            如需查詢經緯度，請至{' '}
+            <a
+              href="https://www.tgos.tw/TGOS/Addr/Compare"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tgos-link"
+            >
+              全國門牌地址定位服務
+            </a>
+            {' '}查詢
+          </p>
+        )}
+
+        {/* Coordinate Input */}
         <div className="input-group">
           <label>
             <span>緯度 (Lat)</span>
@@ -78,6 +122,7 @@ export function ControlPanel() {
               onChange={(e) => setInputLat(e.target.value)}
               placeholder="25.0330"
               disabled={isLoading}
+              readOnly={inputMode === 'click'}
             />
           </label>
           <label>
@@ -88,19 +133,20 @@ export function ControlPanel() {
               onChange={(e) => setInputLng(e.target.value)}
               placeholder="121.5654"
               disabled={isLoading}
+              readOnly={inputMode === 'click'}
             />
           </label>
         </div>
 
         <div className="walk-time-group">
           <label>
-            <span>步行時間 (分鐘)</span>
+            <span>下車步行時間 (分鐘)</span>
             <input
               type="number"
               min="1"
               max="20"
               value={walkTimeMinutes}
-              onChange={(e) => setWalkTimeMinutes(parseInt(e.target.value) || 8)}
+              onChange={(e) => setWalkTimeMinutes(parseInt(e.target.value) || 5)}
               disabled={isLoading}
             />
           </label>

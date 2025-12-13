@@ -17,7 +17,7 @@ const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.j
 const CONTROL_PANEL_WIDTH = 360;
 
 export function MapComponent() {
-  const { viewState, setViewState, layers, selectedLayers } = useMapStore();
+  const { viewState, setViewState, layers, selectedLayers, inputMode, setCoordinatesFromClick } = useMapStore();
 
   // Create Deck.gl layers from store data
   const deckLayers = useMemo(() => {
@@ -39,6 +39,15 @@ export function MapComponent() {
     }
   }, [setViewState]);
 
+  // Handle map click for coordinate selection
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const handleClick = useCallback((info: any) => {
+    if (inputMode === 'click' && info.coordinate) {
+      const [lng, lat] = info.coordinate;
+      setCoordinatesFromClick(lat, lng);
+    }
+  }, [inputMode, setCoordinatesFromClick]);
+
   return (
     <div
       style={{
@@ -47,6 +56,7 @@ export function MapComponent() {
         left: -CONTROL_PANEL_WIDTH / 2,
         right: CONTROL_PANEL_WIDTH / 2,
         bottom: 0,
+        cursor: inputMode === 'click' ? 'crosshair' : 'grab',
       }}
     >
       <DeckGL
@@ -54,6 +64,7 @@ export function MapComponent() {
         onViewStateChange={onViewStateChange}
         controller={true}
         layers={deckLayers}
+        onClick={handleClick}
         getTooltip={({ object }) => {
           if (!object) return null;
           const name = object.name || '';

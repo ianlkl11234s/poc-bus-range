@@ -2,7 +2,7 @@
  * Station Browser Page - Browse all stations and view their coverage
  */
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import DeckGL from '@deck.gl/react';
 import { Map as MapGL } from 'react-map-gl/maplibre';
 import { ScatterplotLayer } from '@deck.gl/layers';
@@ -37,6 +37,15 @@ export function StationBrowserPage() {
   const [stations, setStations] = useState<StationWithServiceArea[]>([]);
   const [loadingStations, setLoadingStations] = useState(true);
   const [pointSizeScale, setPointSizeScale] = useState(1); // 點位大小縮放比例 (0.5 ~ 2)
+  const [mergeDirections, setMergeDirections] = useState(true); // 合併去回站點 (預設開啟以提升效能)
+
+  // Service area filter (multi-select)
+  const [areaFilters, setAreaFilters] = useState({
+    small: true,    // <25%
+    medium: true,   // 25-50%
+    large: true,    // 50-75%
+    max: true,      // >75%
+  });
 
   // Primary station (green coverage)
   const [primaryStation, setPrimaryStation] = useState<StationWithServiceArea | null>(null);
@@ -48,10 +57,49 @@ export function StationBrowserPage() {
   const [compareKey, setCompareKey] = useState(0);
   const [compareStats, setCompareStats] = useState<StationCoverageStats | null>(null);
 
-  // Calculate max service area for color scaling
+  // Calculate max service area for color scaling (based on all stations before filtering)
   const maxServiceArea = useMemo(() => {
     return Math.max(...stations.map((s) => s.service_area_sqkm), 1);
   }, [stations]);
+
+  // Helper to get station category
+  const getStationCategory = useCallback((serviceArea: number): 'small' | 'medium' | 'large' | 'max' => {
+    const ratio = serviceArea / maxServiceArea;
+    if (ratio < 0.25) return 'small';
+    if (ratio < 0.5) return 'medium';
+    if (ratio < 0.75) return 'large';
+    return 'max';
+  }, [maxServiceArea]);
+
+  // Merge stations with same name (去/回) and apply filters
+  const displayStations = useMemo(() => {
+    let result = stations;
+
+    // Merge by direction if enabled
+    if (mergeDirections) {
+      const grouped = new Map<string, StationWithServiceArea>();
+      for (const station of stations) {
+        if (!grouped.has(station.station_name)) {
+          grouped.set(station.station_name, station);
+        } else {
+          const existing = grouped.get(station.station_name)!;
+          if (station.route_count > existing.route_count ||
+              (station.route_count === existing.route_count && station.service_area_sqkm > existing.service_area_sqkm)) {
+            grouped.set(station.station_name, station);
+          }
+        }
+      }
+      result = Array.from(grouped.values());
+    }
+
+    // Apply service area filter
+    result = result.filter((station) => {
+      const category = getStationCategory(station.service_area_sqkm);
+      return areaFilters[category];
+    });
+
+    return result;
+  }, [stations, mergeDirections, areaFilters, getStationCategory]);
 
   // Load stations on mount
   useEffect(() => {
@@ -69,20 +117,27 @@ export function StationBrowserPage() {
     loadStations();
   }, []);
 
+  // Use ref to store current selection state for stable callback
+  const selectionRef = useRef({ primaryStation, compareStation });
+  selectionRef.current = { primaryStation, compareStation };
+
   // Handle station click - alternates between primary and compare
+  // Using ref to avoid recreating callback on every state change
   const handleStationClick = useCallback((station: StationWithServiceArea) => {
+    const { primaryStation: primary, compareStation: compare } = selectionRef.current;
+
     // If no primary station, set as primary
-    if (!primaryStation) {
+    if (!primary) {
       setPrimaryStation(station);
       setPrimaryStats(null);
       setPrimaryKey((k) => k + 1);
     }
     // If clicking the same station, ignore
-    else if (station.station_uid === primaryStation.station_uid) {
+    else if (station.station_uid === primary.station_uid) {
       return;
     }
     // If clicking a different station and it's already compare, ignore
-    else if (compareStation && station.station_uid === compareStation.station_uid) {
+    else if (compare && station.station_uid === compare.station_uid) {
       return;
     }
     // Otherwise set as compare station
@@ -91,20 +146,23 @@ export function StationBrowserPage() {
       setCompareStats(null);
       setCompareKey((k) => k + 1);
     }
-  }, [primaryStation, compareStation]);
+  }, []); // Empty deps - uses ref for current state
 
   // Clear all selections
   const handleClearSelection = useCallback(() => {
+    // Clear local state first
     setPrimaryStation(null);
     setPrimaryStats(null);
     setCompareStation(null);
     setCompareStats(null);
-    // Clear layers from store
-    const { removeLayer } = useMapStore.getState();
-    removeLayer('selected_station');
-    removeLayer('total_coverage');
-    removeLayer('selected_station_2');
-    removeLayer('total_coverage_2');
+
+    // Clear layers from store (batch all removals)
+    const store = useMapStore.getState();
+    store.removeLayer('selected_station');
+    store.removeLayer('total_coverage');
+    store.removeLayer('selected_station_2');
+    store.removeLayer('total_coverage_2');
+    store.clearStatusMessages();
   }, []);
 
   // Handle stats update from SSE
@@ -119,7 +177,7 @@ export function StationBrowserPage() {
   // Primary station SSE hook
   useStationSSE({
     stationUid: primaryStation?.station_uid ?? '',
-    walkTime: 8,
+    walkTime: 5,
     enabled: primaryStation !== null && primaryKey > 0,
     onStatsUpdate: handlePrimaryStatsUpdate,
   });
@@ -127,7 +185,7 @@ export function StationBrowserPage() {
   // Compare station SSE hook (with _2 prefix for layers)
   useStationSSE({
     stationUid: compareStation?.station_uid ?? '',
-    walkTime: 8,
+    walkTime: 5,
     enabled: compareStation !== null && compareKey > 0,
     layerPrefix: '_2',
     skipFlyTo: true,
@@ -151,15 +209,15 @@ export function StationBrowserPage() {
       if (layer) layerList.push(layer);
     }
 
-    // All stations layer
-    if (stations.length > 0) {
+    // All stations layer (use displayStations which may be merged)
+    if (displayStations.length > 0) {
       const hasSelection = primaryStation || compareStation;
       layerList.push(
         new ScatterplotLayer<StationWithServiceArea>({
           id: 'all_stations',
-          data: stations,
+          data: displayStations,
           getPosition: (d) => [d.lng, d.lat] as [number, number],
-          getColor: (d) => getStationColor(d.service_area_sqkm, maxServiceArea),
+          getFillColor: (d) => getStationColor(d.service_area_sqkm, maxServiceArea),
           getRadius: (d) => {
             // Larger radius for stations with larger service areas
             return (30 + (d.service_area_sqkm / maxServiceArea) * 70) * pointSizeScale;
@@ -175,7 +233,8 @@ export function StationBrowserPage() {
           },
           updateTriggers: {
             getRadius: [pointSizeScale, maxServiceArea],
-            opacity: [primaryStation, compareStation],
+            getFillColor: [maxServiceArea],
+            opacity: [!!primaryStation, !!compareStation], // Use boolean for stable triggers
           },
         })
       );
@@ -194,7 +253,7 @@ export function StationBrowserPage() {
     }
 
     return layerList;
-  }, [stations, maxServiceArea, primaryStation, compareStation, layers, handleStationClick, pointSizeScale]);
+  }, [displayStations, maxServiceArea, primaryStation, compareStation, layers, handleStationClick, pointSizeScale]);
 
   // Handle view state change
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -236,6 +295,11 @@ export function StationBrowserPage() {
     return null;
   };
 
+  // Toggle area filter
+  const toggleAreaFilter = (key: keyof typeof areaFilters) => {
+    setAreaFilters((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
   return (
     <div className="station-browser-page">
       {/* Map */}
@@ -246,9 +310,36 @@ export function StationBrowserPage() {
           controller={true}
           layers={deckLayers}
           getTooltip={getTooltip}
+          useDevicePixels={window.devicePixelRatio > 1 ? 1 : true} // Limit resolution on high-DPI screens
+          onError={(error) => {
+            console.warn('DeckGL error:', error);
+          }}
         >
           <MapGL mapStyle={MAP_STYLE} />
         </DeckGL>
+
+        {/* Floating Legend on Map (bottom-left) */}
+        <div className="map-legend">
+          <div className="map-legend-title">服務面積圖例</div>
+          <div className="map-legend-items">
+            <div className="map-legend-item">
+              <span className="map-legend-color" style={{ backgroundColor: 'rgb(66, 133, 244)' }} />
+              <span>小 (&lt;25%)</span>
+            </div>
+            <div className="map-legend-item">
+              <span className="map-legend-color" style={{ backgroundColor: 'rgb(52, 168, 83)' }} />
+              <span>中 (25-50%)</span>
+            </div>
+            <div className="map-legend-item">
+              <span className="map-legend-color" style={{ backgroundColor: 'rgb(251, 188, 4)' }} />
+              <span>大 (50-75%)</span>
+            </div>
+            <div className="map-legend-item">
+              <span className="map-legend-color" style={{ backgroundColor: 'rgb(234, 67, 53)' }} />
+              <span>最大 (&gt;75%)</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Control Panel */}
@@ -256,30 +347,50 @@ export function StationBrowserPage() {
         <div className="station-panel-header">
           <h2>站點瀏覽器</h2>
           <p className="station-panel-description">
-            點擊站點查看其公車可達範圍，顏色代表服務面積大小
+            點擊站點查看其下車步行 5 分鐘可達範圍
           </p>
         </div>
 
-        {/* Color Legend */}
-        <div className="legend-section">
-          <h3>服務面積圖例</h3>
-          <div className="legend-items">
-            <div className="legend-item">
-              <span className="legend-color" style={{ backgroundColor: 'rgb(66, 133, 244)' }} />
+        {/* Service Area Filter */}
+        <div className="area-filter-section">
+          <h3>服務面積篩選</h3>
+          <div className="area-filter-items">
+            <label className="area-filter-item">
+              <input
+                type="checkbox"
+                checked={areaFilters.small}
+                onChange={() => toggleAreaFilter('small')}
+              />
+              <span className="area-filter-color" style={{ backgroundColor: 'rgb(66, 133, 244)' }} />
               <span>小 (&lt;25%)</span>
-            </div>
-            <div className="legend-item">
-              <span className="legend-color" style={{ backgroundColor: 'rgb(52, 168, 83)' }} />
+            </label>
+            <label className="area-filter-item">
+              <input
+                type="checkbox"
+                checked={areaFilters.medium}
+                onChange={() => toggleAreaFilter('medium')}
+              />
+              <span className="area-filter-color" style={{ backgroundColor: 'rgb(52, 168, 83)' }} />
               <span>中 (25-50%)</span>
-            </div>
-            <div className="legend-item">
-              <span className="legend-color" style={{ backgroundColor: 'rgb(251, 188, 4)' }} />
+            </label>
+            <label className="area-filter-item">
+              <input
+                type="checkbox"
+                checked={areaFilters.large}
+                onChange={() => toggleAreaFilter('large')}
+              />
+              <span className="area-filter-color" style={{ backgroundColor: 'rgb(251, 188, 4)' }} />
               <span>大 (50-75%)</span>
-            </div>
-            <div className="legend-item">
-              <span className="legend-color" style={{ backgroundColor: 'rgb(234, 67, 53)' }} />
+            </label>
+            <label className="area-filter-item">
+              <input
+                type="checkbox"
+                checked={areaFilters.max}
+                onChange={() => toggleAreaFilter('max')}
+              />
+              <span className="area-filter-color" style={{ backgroundColor: 'rgb(234, 67, 53)' }} />
               <span>最大 (&gt;75%)</span>
-            </div>
+            </label>
           </div>
         </div>
 
@@ -304,12 +415,31 @@ export function StationBrowserPage() {
           </div>
         </div>
 
+        {/* Merge Directions Toggle */}
+        <div className="merge-toggle-section">
+          <label className="merge-toggle-label">
+            <input
+              type="checkbox"
+              checked={mergeDirections}
+              onChange={(e) => setMergeDirections(e.target.checked)}
+              className="merge-toggle-checkbox"
+            />
+            <span className="merge-toggle-text">合併去回站點</span>
+            <span className="merge-toggle-hint">(效能優化)</span>
+          </label>
+        </div>
+
         {/* Station Count */}
         <div className="station-count-section">
           {loadingStations ? (
             <span>載入站點中...</span>
           ) : (
-            <span>共 {stations.length.toLocaleString()} 個站點</span>
+            <span>
+              共 {displayStations.length.toLocaleString()} 個站點
+              {mergeDirections && stations.length !== displayStations.length && (
+                <span className="station-count-detail"> (原 {stations.length.toLocaleString()})</span>
+              )}
+            </span>
           )}
         </div>
 

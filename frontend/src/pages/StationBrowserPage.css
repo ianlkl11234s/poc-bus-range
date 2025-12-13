@@ -15,6 +15,47 @@
   bottom: 0;
 }
 
+/* Floating Legend on Map */
+.map-legend {
+  position: absolute;
+  bottom: 24px;
+  left: 16px;
+  background-color: rgba(26, 26, 46, 0.9);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 12px 16px;
+  z-index: 10;
+}
+
+.map-legend-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #e0e0e0;
+  margin-bottom: 8px;
+}
+
+.map-legend-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.map-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: #aaa;
+}
+
+.map-legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 /* Station Panel */
 .station-panel {
   position: absolute;
@@ -83,6 +124,55 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
+}
+
+/* Area Filter Section */
+.area-filter-section {
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.area-filter-section h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #e0e0e0;
+  margin: 0 0 10px 0;
+}
+
+.area-filter-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.area-filter-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #aaa;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+.area-filter-item:hover {
+  color: #fff;
+}
+
+.area-filter-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #1976d2;
+  cursor: pointer;
+}
+
+.area-filter-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 /* Point Size Control */
@@ -157,6 +247,38 @@
   color: #666;
 }
 
+/* Merge Directions Toggle */
+.merge-toggle-section {
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.merge-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.merge-toggle-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: #4caf50;
+  cursor: pointer;
+}
+
+.merge-toggle-text {
+  font-size: 0.85rem;
+  color: #e0e0e0;
+}
+
+.merge-toggle-hint {
+  font-size: 0.75rem;
+  color: #666;
+}
+
 /* Station Count */
 .station-count-section {
   padding: 12px 20px;
@@ -164,6 +286,11 @@
   font-size: 0.85rem;
   color: #888;
   flex-shrink: 0;
+}
+
+.station-count-detail {
+  color: #666;
+  font-size: 0.8rem;
 }
 
 /* Search (unused) */

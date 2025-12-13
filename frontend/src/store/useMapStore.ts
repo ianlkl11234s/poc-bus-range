@@ -42,6 +42,13 @@ interface MapState {
   // Walk time setting
   walkTimeMinutes: number;
   setWalkTimeMinutes: (minutes: number) => void;
+
+  // Input mode: 'click' or 'manual'
+  inputMode: 'click' | 'manual';
+  setInputMode: (mode: 'click' | 'manual') => void;
+
+  // Set coordinates from map click
+  setCoordinatesFromClick: (lat: number, lng: number) => void;
 }
 
 // Initial view state - centered on Taipei
@@ -129,6 +136,17 @@ export const useMapStore = create<MapState>((set) => ({
   setInputLng: (lng) => set({ inputLng: lng }),
 
   // Walk time
-  walkTimeMinutes: 8,
+  walkTimeMinutes: 5,
   setWalkTimeMinutes: (minutes) => set({ walkTimeMinutes: minutes }),
+
+  // Input mode
+  inputMode: 'click',
+  setInputMode: (mode) => set({ inputMode: mode }),
+
+  // Set coordinates from click
+  setCoordinatesFromClick: (lat, lng) =>
+    set({
+      inputLat: lat.toFixed(6),
+      inputLng: lng.toFixed(6),
+    }),
 }));
