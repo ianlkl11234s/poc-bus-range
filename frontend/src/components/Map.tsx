@@ -2,7 +2,7 @@
  * Map Component - Deck.gl + MapLibre GL
  */
 
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useState, useEffect, useRef } from 'react';
 import DeckGL from '@deck.gl/react';
 import { Map as MapGL } from 'react-map-gl/maplibre';
 import { useMapStore } from '../store/useMapStore';
@@ -17,25 +17,51 @@ const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.j
 const CONTROL_PANEL_WIDTH = 360;
 
 export function MapComponent() {
-  const { viewState, setViewState, layers, selectedLayers, inputMode, setCoordinatesFromClick } = useMapStore();
+  const { viewState: storeViewState, setViewState, layers, selectedLayers, inputMode, setCoordinatesFromClick } = useMapStore();
+
+  // Use local viewState for smooth interactions (avoid store updates during pan/zoom)
+  const [localViewState, setLocalViewState] = useState(storeViewState);
+  const isInteractingRef = useRef(false);
+
+  // Sync store viewState to local when it changes externally (e.g., flyTo)
+  useEffect(() => {
+    if (!isInteractingRef.current && storeViewState.transitionDuration) {
+      setLocalViewState(storeViewState);
+    }
+  }, [storeViewState]);
 
   // Create Deck.gl layers from store data
   const deckLayers = useMemo(() => {
     return createVisibleLayers(layers, selectedLayers, LAYER_ORDER);
   }, [layers, selectedLayers]);
 
-  // Handle view state changes
+  // Handle view state changes - use local state for smooth interactions
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onViewStateChange = useCallback((params: any) => {
-    const { viewState: newViewState } = params;
+    const { viewState: newViewState, interactionState } = params;
     if (newViewState) {
-      setViewState({
+      // Update local state immediately for smooth rendering
+      setLocalViewState({
         latitude: newViewState.latitude,
         longitude: newViewState.longitude,
         zoom: newViewState.zoom,
         pitch: newViewState.pitch ?? 0,
         bearing: newViewState.bearing ?? 0,
       });
+
+      // Track interaction state
+      isInteractingRef.current = interactionState?.isDragging || interactionState?.isZooming || false;
+
+      // Only sync to store when interaction ends (reduces re-renders)
+      if (!isInteractingRef.current) {
+        setViewState({
+          latitude: newViewState.latitude,
+          longitude: newViewState.longitude,
+          zoom: newViewState.zoom,
+          pitch: newViewState.pitch ?? 0,
+          bearing: newViewState.bearing ?? 0,
+        });
+      }
     }
   }, [setViewState]);
 
@@ -60,11 +86,13 @@ export function MapComponent() {
       }}
     >
       <DeckGL
-        viewState={viewState}
+        viewState={localViewState}
         onViewStateChange={onViewStateChange}
         controller={true}
         layers={deckLayers}
         onClick={handleClick}
+        useDevicePixels={window.devicePixelRatio > 1 ? 1 : true}
+        _animate={false}
         getTooltip={({ object }) => {
           if (!object) return null;
           const name = object.name || '';
