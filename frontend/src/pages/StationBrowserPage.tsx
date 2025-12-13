@@ -31,7 +31,18 @@ const getStationColor = (serviceArea: number, maxArea: number): [number, number,
 };
 
 export function StationBrowserPage() {
-  const { viewState, setViewState, layers, isLoading, statusMessages } = useMapStore();
+  const { viewState: storeViewState, setViewState, layers, isLoading, statusMessages } = useMapStore();
+
+  // Use local viewState for smooth interactions (avoid store updates during pan/zoom)
+  const [localViewState, setLocalViewState] = useState(storeViewState);
+  const isInteractingRef = useRef(false);
+
+  // Sync store viewState to local when it changes externally (e.g., flyTo)
+  useEffect(() => {
+    if (!isInteractingRef.current && storeViewState.transitionDuration) {
+      setLocalViewState(storeViewState);
+    }
+  }, [storeViewState]);
 
   // Local state
   const [stations, setStations] = useState<StationWithServiceArea[]>([]);
@@ -225,6 +236,7 @@ export function StationBrowserPage() {
           radiusMinPixels: Math.max(2, 3 * pointSizeScale),
           radiusMaxPixels: Math.max(4, 12 * pointSizeScale),
           pickable: true,
+          autoHighlight: false, // Disable hover highlight for better performance
           opacity: hasSelection ? 0.4 : 0.8,
           onClick: ({ object }) => {
             if (object) {
@@ -255,20 +267,35 @@ export function StationBrowserPage() {
     return layerList;
   }, [displayStations, maxServiceArea, primaryStation, compareStation, layers, handleStationClick, pointSizeScale]);
 
-  // Handle view state change
+  // Handle view state change - use local state for smooth interactions
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const onViewStateChange = (params: any) => {
-    const { viewState: newViewState } = params;
+  const onViewStateChange = useCallback((params: any) => {
+    const { viewState: newViewState, interactionState } = params;
     if (newViewState) {
-      setViewState({
+      // Update local state immediately for smooth rendering
+      setLocalViewState({
         latitude: newViewState.latitude,
         longitude: newViewState.longitude,
         zoom: newViewState.zoom,
         pitch: newViewState.pitch ?? 0,
         bearing: newViewState.bearing ?? 0,
       });
+
+      // Track interaction state
+      isInteractingRef.current = interactionState?.isDragging || interactionState?.isZooming || false;
+
+      // Only sync to store when interaction ends (reduces re-renders)
+      if (!isInteractingRef.current) {
+        setViewState({
+          latitude: newViewState.latitude,
+          longitude: newViewState.longitude,
+          zoom: newViewState.zoom,
+          pitch: newViewState.pitch ?? 0,
+          bearing: newViewState.bearing ?? 0,
+        });
+      }
     }
-  };
+  }, [setViewState]);
 
   // Get tooltip content
   const getTooltip = ({ object }: { object?: unknown }) => {
@@ -305,12 +332,13 @@ export function StationBrowserPage() {
       {/* Map */}
       <div className="map-container">
         <DeckGL
-          viewState={viewState}
+          viewState={localViewState}
           onViewStateChange={onViewStateChange}
           controller={true}
           layers={deckLayers}
           getTooltip={getTooltip}
           useDevicePixels={window.devicePixelRatio > 1 ? 1 : true} // Limit resolution on high-DPI screens
+          _animate={false} // Disable animation for better performance
           onError={(error) => {
             console.warn('DeckGL error:', error);
           }}
