@@ -4,6 +4,7 @@
 
 import { useMemo, useCallback, useState, useEffect, useRef } from 'react';
 import DeckGL from '@deck.gl/react';
+import { ScatterplotLayer } from '@deck.gl/layers';
 import { Map as MapGL } from 'react-map-gl/maplibre';
 import { useMapStore } from '../store/useMapStore';
 import { createVisibleLayers } from '../utils/layerFactory';
@@ -16,8 +17,20 @@ const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.j
 // Control panel width in pixels
 const CONTROL_PANEL_WIDTH = 360;
 
+// Orange color for clicked point marker
+const CLICKED_POINT_COLOR: [number, number, number, number] = [255, 152, 0, 255];
+
 export function MapComponent() {
-  const { viewState: storeViewState, setViewState, layers, selectedLayers, inputMode, setCoordinatesFromClick } = useMapStore();
+  const {
+    viewState: storeViewState,
+    setViewState,
+    layers,
+    selectedLayers,
+    inputMode,
+    setCoordinatesFromClick,
+    inputLat,
+    inputLng,
+  } = useMapStore();
 
   // Use local viewState for smooth interactions (avoid store updates during pan/zoom)
   const [localViewState, setLocalViewState] = useState(storeViewState);
@@ -32,8 +45,33 @@ export function MapComponent() {
 
   // Create Deck.gl layers from store data
   const deckLayers = useMemo(() => {
-    return createVisibleLayers(layers, selectedLayers, LAYER_ORDER);
-  }, [layers, selectedLayers]);
+    const baseLayers = createVisibleLayers(layers, selectedLayers, LAYER_ORDER);
+
+    // Add clicked point marker if coordinates are valid
+    const lat = parseFloat(inputLat);
+    const lng = parseFloat(inputLng);
+
+    if (!isNaN(lat) && !isNaN(lng) && inputMode === 'click') {
+      const clickedPointLayer = new ScatterplotLayer({
+        id: 'clicked-point-marker',
+        data: [{ position: [lng, lat] }],
+        getPosition: (d: { position: [number, number] }) => d.position,
+        getFillColor: CLICKED_POINT_COLOR,
+        getRadius: 80,
+        radiusMinPixels: 8,
+        radiusMaxPixels: 12,
+        pickable: false,
+        stroked: true,
+        lineWidthMinPixels: 2,
+        getLineColor: [255, 255, 255, 200],
+      });
+
+      // Add clicked point layer on top
+      return [...baseLayers, clickedPointLayer];
+    }
+
+    return baseLayers;
+  }, [layers, selectedLayers, inputLat, inputLng, inputMode]);
 
   // Handle view state changes - use local state for smooth interactions
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

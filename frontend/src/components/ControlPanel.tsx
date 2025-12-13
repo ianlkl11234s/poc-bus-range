@@ -75,9 +75,9 @@ export function ControlPanel() {
   return (
     <div className="control-panel">
       <div className="control-panel-header">
-        <h2>公車可達性分析</h2>
+        <h2>步行坐公車可達範圍分析</h2>
         <p className="control-panel-description">
-          輸入座標，計算步行可達的公車站點及其路線覆蓋範圍
+          選擇座標，計算步行可達的公車站點及其路線覆蓋範圍
         </p>
       </div>
 
