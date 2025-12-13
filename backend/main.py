@@ -4,10 +4,12 @@ FastAPI Backend for Bus Range Analysis
 
 import json
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sse_starlette.sse import EventSourceResponse
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -159,6 +161,13 @@ async def get_station_coverage(
             }
 
     return EventSourceResponse(event_generator())
+
+
+# Mount frontend static files (for Docker deployment)
+# This must be after all API routes to avoid conflicts
+frontend_dist_path = Path(__file__).parent.parent / "frontend" / "dist"
+if frontend_dist_path.exists():
+    app.mount("/", StaticFiles(directory=str(frontend_dist_path), html=True), name="static")
 
 
 if __name__ == "__main__":
