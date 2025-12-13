@@ -33,6 +33,23 @@ export function AboutPage() {
           </ul>
         </section>
 
+        {/* Built with Claude Code */}
+        <section className="about-section">
+          <h2>開發工具</h2>
+          <p>
+            本網站透過{' '}
+            <a
+              href="https://claude.ai/claude-code"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="about-link"
+            >
+              Claude Code
+            </a>
+            {' '}完成開發。
+          </p>
+        </section>
+
         {/* How it works */}
         <section className="about-section">
           <h2>運作方式</h2>
