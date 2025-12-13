@@ -250,26 +250,19 @@ def analyze_accessibility(
         coverage_area_sqkm = total_coverage_proj.area / 1_000_000
 
         # Simplify for visualization (reduce point count)
-        # Use larger tolerance for better performance (0.004 ≈ ~400m for smoother rendering)
-        total_coverage_simplified = total_coverage.simplify(0.004, preserve_topology=True)
+        # Use moderate tolerance for performance (0.003 ≈ ~300m)
+        total_coverage_simplified = total_coverage.simplify(0.003, preserve_topology=True)
 
         # Convert to coordinate list(s) - handle both Polygon and MultiPolygon
         coverage_data = []
         if isinstance(total_coverage_simplified, MultiPolygon):
-            # Sort by area and take only the largest polygons (max 20 for performance)
+            # Sort by area and take only the largest polygons (max 30 for performance)
             sorted_polys = sorted(total_coverage_simplified.geoms, key=lambda p: p.area, reverse=True)
-            for poly in sorted_polys[:20]:
-                if poly.area > 0.0005:  # Filter out small polygons more aggressively
-                    coords = list(poly.exterior.coords)
-                    # Limit max points per polygon for performance
-                    if len(coords) > 200:
-                        coords = coords[::len(coords)//200 + 1]
-                    coverage_data.append({"polygon": coords})
+            for poly in sorted_polys[:30]:
+                if poly.area > 0.00001:  # Filter out very small polygons only
+                    coverage_data.append({"polygon": list(poly.exterior.coords)})
         else:
-            coords = list(total_coverage_simplified.exterior.coords)
-            if len(coords) > 300:
-                coords = coords[::len(coords)//300 + 1]
-            coverage_data.append({"polygon": coords})
+            coverage_data.append({"polygon": list(total_coverage_simplified.exterior.coords)})
 
         yield ("layer_update", {
             "layer_id": "total_coverage",
@@ -386,24 +379,18 @@ def analyze_station_coverage(
 
         coverage_area_sqkm = total_coverage_proj.area / 1_000_000
 
-        # Simplify for visualization (0.004 ≈ ~400m tolerance for better performance)
-        total_coverage_simplified = total_coverage.simplify(0.004, preserve_topology=True)
+        # Simplify for visualization (0.003 ≈ ~300m tolerance for better performance)
+        total_coverage_simplified = total_coverage.simplify(0.003, preserve_topology=True)
 
         coverage_data = []
         if isinstance(total_coverage_simplified, MultiPolygon):
-            # Sort by area and take only the largest polygons (max 20 for performance)
+            # Sort by area and take only the largest polygons (max 30 for performance)
             sorted_polys = sorted(total_coverage_simplified.geoms, key=lambda p: p.area, reverse=True)
-            for poly in sorted_polys[:20]:
-                if poly.area > 0.0005:
-                    coords = list(poly.exterior.coords)
-                    if len(coords) > 200:
-                        coords = coords[::len(coords)//200 + 1]
-                    coverage_data.append({"polygon": coords})
+            for poly in sorted_polys[:30]:
+                if poly.area > 0.00001:  # Filter out very small polygons only
+                    coverage_data.append({"polygon": list(poly.exterior.coords)})
         else:
-            coords = list(total_coverage_simplified.exterior.coords)
-            if len(coords) > 300:
-                coords = coords[::len(coords)//300 + 1]
-            coverage_data.append({"polygon": coords})
+            coverage_data.append({"polygon": list(total_coverage_simplified.exterior.coords)})
 
         yield ("layer_update", {
             "layer_id": "total_coverage",

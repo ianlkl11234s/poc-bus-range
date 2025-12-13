@@ -80,7 +80,6 @@ export function createDeckLayer(layerData: LayerData, id: string) {
         stroked: (config.stroked as boolean) ?? true,
         filled: (config.filled as boolean) ?? true,
         opacity: (config.opacity as number) || 1,
-        _normalize: false, // Skip polygon normalization for better performance
       });
 
     default:
