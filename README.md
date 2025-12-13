@@ -169,15 +169,6 @@ npm run dev
 - GeoDataFrame 空間索引加速地理查詢
 - Server-Sent Events 實現即時進度回報
 
-## 資料說明
-
-本專案已包含所有必要的資料檔案，可直接 clone 後使用:
-
-- data/preprocessed/: 預處理後的公車站點資料 (TDX 2024/11/30 版本)
-- data/raw/osm_road/: OSM 步行路網圖 (台北市、新北市、基隆市)
-
-如需更新公車站點資料，需自行從 TDX 平台下載原始資料並修改 config.py 進行重新處理。
-
 
 ### Data License & Attribution / 資料授權與來源
 
