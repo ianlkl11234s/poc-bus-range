@@ -30,11 +30,15 @@ function App() {
     <div className="app">
       {/* Header with Navigation */}
       <header className="app-header">
-        {/* Top row: Title */}
+        {/* Top row: Title and Data Source */}
         <div className="app-header-top">
           <div className="app-brand">
             <div className="app-title">公車可達性分析</div>
-            <div className="app-subtitle">Bus Transit Accessibility Analysis</div>
+            <div className="app-subtitle">看看你家附近的站牌可以到哪裡～</div>
+          </div>
+          <div className="app-data-source">
+            <span className="data-source-text">資料來源聲明：本專案使用之交通資料來源為「交通部運輸資料流通服務平臺 (TDX)」。</span>
+            <span className="data-source-text">本研究提供大家做為參考，勿用此作為任何決策參考。</span>
           </div>
         </div>
 

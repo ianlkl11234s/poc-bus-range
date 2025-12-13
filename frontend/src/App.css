@@ -53,10 +53,24 @@ html, body, #root {
 }
 
 .app-subtitle {
-  font-size: 0.75rem;
+  font-size: 0.85rem;
+  color: #888;
+  margin-top: 4px;
+}
+
+/* Data Source Declaration */
+.app-data-source {
+  text-align: right;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.data-source-text {
+  font-size: 0.7rem;
   color: #666;
-  font-style: italic;
-  margin-top: 2px;
+  line-height: 1.4;
 }
 
 /* Navigation - Underline style */
