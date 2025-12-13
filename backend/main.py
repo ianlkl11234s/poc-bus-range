@@ -5,12 +5,19 @@ FastAPI Backend for Bus Range Analysis
 import json
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sse_starlette.sse import EventSourceResponse
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 from data_loader import data_loader
 from accessibility import analyze_accessibility, analyze_station_coverage
+
+# Rate limiter setup
+limiter = Limiter(key_func=get_remote_address)
 
 
 @asynccontextmanager
@@ -29,6 +36,23 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+# Rate limiter state
+app.state.limiter = limiter
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    """Handle rate limit exceeded errors"""
+    return JSONResponse(
+        status_code=429,
+        content={
+            "error": "Rate limit exceeded",
+            "message": "請求過於頻繁，請稍後再試 (Too many requests, please try again later)",
+            "retry_after": exc.detail,
+        },
+    )
+
 
 # CORS middleware
 app.add_middleware(
@@ -51,7 +75,9 @@ async def health_check():
 
 
 @app.get("/api/analyze")
+@limiter.limit("45/minute")
 async def analyze(
+    request: Request,
     lat: float = Query(..., description="Latitude"),
     lng: float = Query(..., description="Longitude"),
     walk_time: int = Query(8, ge=1, le=20, description="Walk time in minutes"),
@@ -115,7 +141,9 @@ async def get_all_stations():
 
 
 @app.get("/api/station/{station_uid}/coverage")
+@limiter.limit("45/minute")
 async def get_station_coverage(
+    request: Request,
     station_uid: str,
     walk_time: int = Query(8, ge=1, le=20, description="Walk time in minutes"),
 ):
