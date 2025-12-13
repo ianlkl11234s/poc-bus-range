@@ -34,6 +34,9 @@ npm-debug.log*
 # Preprocessed data - included for deployment
 # data/preprocessed/
 
+# OSM walk graph data - not included in lite version
+data/raw/osm_road/
+
 # Cache
 .cache/
 *.pkl.cache
