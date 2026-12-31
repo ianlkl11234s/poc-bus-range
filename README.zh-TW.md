@@ -32,6 +32,14 @@
 | 步行路網 | [OpenStreetMap](https://www.openstreetmap.org/)，© OpenStreetMap contributors | Open Database License（ODbL） |
 | 底圖 | CARTO | 依 CARTO 規定 |
 
+## 怎麼做到的
+
+- **沿著街道走，不是畫圓**：畫圓會忽略街道怎麼相連。起點的步行範圍是[在步行路網上累加街道長度](backend/accessibility.py)，再畫出走得到之處的外框。
+- **用公尺計算**：經緯度是角度，不是距離。程式[先轉成 TWD97](backend/accessibility.py)（台灣以公尺為單位的座標系統），再畫站牌周圍的圓、合併、算面積。
+- **畫比較輕的圖形**：合併後的範圍點太多，畫起來慢。程式[簡化外框，最多保留 30 個最大的區塊](backend/accessibility.py)。面積在簡化前就算好。
+- **算好一層就先顯示**：整個計算要一點時間。伺服器用 server-sent events（在同一條連線上持續推送訊息），[每個圖層一好就送到畫面](frontend/src/hooks/useSSE.ts)。
+- **站牌顏色事先算好**：開頁面時才算約 16,000 筆站牌會太慢。有一支程式用步行 8 分鐘[先把每一筆的範圍算好](scripts/calculate_station_service_areas.py)並存檔。
+
 ## 在自己的電腦執行
 
 你需要 Python 3.10 以上和 [Node.js](https://nodejs.org) 22.12 以上版本。資料已經放在 repo 裡（約 100 MB），不需要任何金鑰。

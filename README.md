@@ -32,6 +32,14 @@ Use it for exploring, not for important decisions.
 | Walking network | [OpenStreetMap](https://www.openstreetmap.org/), © OpenStreetMap contributors | Open Database License (ODbL) |
 | Base map | CARTO | CARTO's terms |
 
+## How it works
+
+- **Walk along streets, not in a circle**: a circle would ignore how streets connect. For your starting spot, the app [adds up street lengths in the walking network](backend/accessibility.py), then draws the outline of what you can reach.
+- **Measure in metres**: longitude and latitude are angles, not distances. The app [converts to TWD97](backend/accessibility.py), Taiwan's metre-based map grid, before it draws circles around stops, merges them and measures the area.
+- **Draw a lighter shape**: a merged area has too many points to draw quickly. The app [simplifies the outline and keeps at most 30 of the largest pieces](backend/accessibility.py). It measures the area before simplifying.
+- **Show results as they arrive**: the calculation takes a while. The server [sends each map layer as soon as it is ready](frontend/src/hooks/useSSE.ts), using server-sent events (messages pushed over one open connection).
+- **Work out stop colors ahead of time**: calculating about 16,000 stops on page load would be too slow. A script [computes each area once](scripts/calculate_station_service_areas.py), for an 8-minute walk, and saves the results.
+
 ## Run it on your computer
 
 You need Python 3.10 or later and [Node.js](https://nodejs.org) 22.12 or later. The data is in the repository (about 100 MB), so you don't need any keys.
