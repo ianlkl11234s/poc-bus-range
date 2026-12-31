@@ -1,184 +1,67 @@
-# 公車可達性分析 (Bus Transit Accessibility Analysis)
+# Taipei Bus Reach
 
-輸入座標點位，計算步行可達的公車站點，以及透過這些公車路線可達的所有站點範圍。
+**Pick a spot in Greater Taipei and see how far you can get by walking and then taking one bus.**
 
-## 功能
+The app finds the bus stops you can walk to, then every stop on the routes that serve them. It draws the area around all of those stops. The interface is in Chinese.
 
-- 座標分析: 輸入任意座標，計算步行 N 分鐘可達的公車站點及總覆蓋範圍
-- 站點瀏覽: 瀏覽所有公車站點及其服務範圍統計資料
-- 視覺化呈現: 地圖上顯示等時圈、站點、路線等圖層
+**English** · [繁體中文](README.zh-TW.md) · [Report a problem](https://github.com/ianlkl11234s/poc-bus-range/issues)
 
-## 資料來源
+This is a proof of concept (a small test of an idea), and it has no public website.
 
-- 公車站點資料: TDX 公共運輸資料平台 (2024/11/30 版本)
-- 步行路網: OpenStreetMap
+## What you can do
 
-## 專案結構
+- **Analyze a spot**: click the map or type coordinates, and set a walking time of 1 to 20 minutes.
+- **Read the result**: the number of nearby stops, routes and reachable stops, and the size of the area.
+- **Browse stops**: about 16,000 stop records, colored by how large an area each one reaches.
+- **Compare two stops**: select both to see their areas together.
 
-```
-poc-bus-range/
-├── backend/
-│   ├── main.py             # FastAPI 後端主程式
-│   ├── config.py           # 設定檔
-│   ├── data_loader.py      # 資料載入模組
-│   ├── accessibility.py    # 可達性計算核心邏輯
-│   └── requirements.txt    # Python 依賴
-├── frontend/
-│   ├── src/
-│   │   ├── App.tsx         # 主應用程式
-│   │   ├── components/     # React 元件 (Map, ControlPanel, LayerControl)
-│   │   ├── hooks/          # Custom hooks (SSE)
-│   │   ├── pages/          # 頁面元件 (Analysis, StationBrowser, About)
-│   │   ├── store/          # Zustand 狀態管理
-│   │   ├── types/          # TypeScript 型別定義
-│   │   └── utils/          # 工具函式
-│   ├── package.json
-│   └── vite.config.ts
-├── data/
-│   ├── preprocessed/       # 預處理資料 (已包含於專案中)
-│   │   ├── stations_index.json
-│   │   ├── route_stations_index.json
-│   │   ├── stations.geojson
-│   │   ├── station_service_areas.json
-│   │   └── station_service_areas.geojson
-│   └── raw/
-│       └── osm_road/       # OSM 步行路網圖 (已包含於專案中)
-│           ├── taipei/taipei_walk_graph.pkl
-│           ├── new_taipei/new_taipei_walk_graph.pkl
-│           └── keelung/keelung_walk_graph.pkl
-└── scripts/
-    ├── start_backend.sh
-    ├── start_frontend.sh
-    └── calculate_station_service_areas.py
-```
+## Before you use it
 
-## 系統需求
+- **It is a rough estimate.** It does not count waiting time, timetables, travel direction or transfers.
+- **Areas are simplified.** The first walking area is the outline around the reachable streets. Around each bus stop, the app draws a circle in a straight line, not along streets.
+- **The data is old.** The bus stop data is dated 30 November 2025 and does not update.
+- **It covers Greater Taipei.** The walking maps are for Taipei, New Taipei and Keelung.
 
-- Python 3.10+
-- Node.js 18+
-- 約 2GB 可用記憶體 (載入路網資料時)
+Use it for exploring, not for important decisions.
 
-## 安裝與啟動
+## Where the data comes from
 
-### 後端 (Backend)
+| Data | Source | Terms |
+|---|---|---|
+| Bus stops and routes | [TDX](https://tdx.transportdata.tw/), Ministry of Transportation and Communications | [Open Government Data License, version 1.0](https://data.gov.tw/license) |
+| Walking network | [OpenStreetMap](https://www.openstreetmap.org/), © OpenStreetMap contributors | Open Database License (ODbL) |
+| Base map | CARTO | CARTO's terms |
+
+## Run it on your computer
+
+You need Python 3.10 or later and [Node.js](https://nodejs.org) 22.12 or later. The data is in the repository (about 100 MB), so you don't need any keys.
 
 ```bash
-# 進入專案目錄
+git clone --depth 1 https://github.com/ianlkl11234s/poc-bus-range.git
 cd poc-bus-range
-
-# 建立虛擬環境
-python -m venv venv
-source venv/bin/activate  # macOS/Linux
-# venv\Scripts\activate   # Windows
-
-# 安裝依賴
+python3 -m venv venv
+source venv/bin/activate
+pip3 install -r backend/requirements.txt
 cd backend
-pip install -r requirements.txt
-
-# 啟動服務
-python main.py
-# 或使用 uvicorn (支援熱重載)
-uvicorn main:app --reload --port 8000
+uvicorn main:app --port 8008
 ```
 
-### 前端 (Frontend)
+Loading the data takes a while. Then open a second terminal in the `poc-bus-range` folder:
 
 ```bash
 cd frontend
-
-# 安裝依賴
-npm install
-
-# 啟動開發伺服器
+npm ci
 npm run dev
 ```
 
-啟動後開啟瀏覽器訪問 http://localhost:5965
+Open http://localhost:3007.
 
-## API 端點
+Built with FastAPI, GeoPandas, OSMnx, React, deck.gl and MapLibre. For the file layout and the API, see the [technical guide](docs/TECHNICAL.md) (in Chinese).
 
-### GET /api/health
+## License
 
-健康檢查端點，回傳站點與路線數量。
+This repository doesn't have a license yet. You can read the code, but please [ask first](https://github.com/ianlkl11234s/poc-bus-range/issues) if you want to reuse it. The data keeps the terms of its sources.
 
-### GET /api/analyze
+---
 
-執行可達性分析，回傳 Server-Sent Events (SSE)。
-
-參數:
-- lat (float, 必填): 緯度
-- lng (float, 必填): 經度
-- walk_time (int, 選填): 步行時間，1-20 分鐘，預設 8
-
-事件類型:
-- status: 狀態訊息
-- layer_update: 圖層更新 (GeoJSON)
-- stats_update: 統計數據
-- done: 完成
-- error: 錯誤
-
-### GET /api/stations
-
-取得所有站點及其服務範圍統計資料。
-
-### GET /api/station/{station_uid}
-
-取得指定站點詳細資料。
-
-### GET /api/station/{station_uid}/coverage
-
-計算指定站點的覆蓋範圍，回傳 SSE。
-
-### GET /api/route/{route_uid}/stations
-
-取得指定路線的所有站點。
-
-## 技術棧
-
-### 後端
-- FastAPI - Web 框架
-- OSMnx - 路網分析
-- GeoPandas - 空間資料處理
-- NetworkX - 圖形計算
-- SSE-Starlette - Server-Sent Events
-- Shapely - 幾何運算
-
-### 前端
-- React 19 - UI 框架
-- TypeScript - 型別安全
-- Deck.gl - 地圖視覺化
-- MapLibre GL - 底圖渲染
-- Zustand - 狀態管理
-- Vite - 建置工具
-
-## 分析流程
-
-1. 輸入座標: 接收使用者輸入的經緯度
-2. 計算起點等時圈: 使用 OSM 路網計算步行 N 分鐘可達範圍
-3. 搜尋可達站點: 空間查詢找出等時圈內的公車站點
-4. 收集路線: 取得這些站點的所有公車路線
-5. 展開沿線站點: 找出這些路線經過的所有站點
-6. 計算總覆蓋範圍: 對所有可達站點計算步行等時圈並合併
-7. 輸出結果: 即時串流回傳圖層和統計數據
-
-## 效能考量
-
-- 使用 convex hull 簡化等時圈計算，減少複雜多邊形運算
-- 使用 buffer 近似個別站點的可達範圍
-- 預處理資料減少啟動時間
-- GeoDataFrame 空間索引加速地理查詢
-- Server-Sent Events 實現即時進度回報
-
-
-### Data License & Attribution / 資料授權與來源
-
-本專案使用了多個開放資料來源，各資料遵循其原始授權條款：
-
-1.  **Public Transport Data / 大眾運輸資料**
-    * Source: [TDX 交通部運輸資料流通服務平臺](https://tdx.transportdata.tw/)
-    * License: [Open Government Data License, version 1.0 (OGDL-Taiwan-1.0)](https://data.gov.tw/license)
-
-2.  **Map Data & Walking Network / 地圖與路網資料**
-    * Source: [OpenStreetMap](https://www.openstreetmap.org/)
-    * License: This data is available under the Open Database License (ODbL).
-    * Attribution: © OpenStreetMap contributors.
+A personal project by Migu. Say hello on [Threads](https://www.threads.com/@ianlkl1314).
